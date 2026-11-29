@@ -4,278 +4,176 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="google" content="notranslate" />
-  <title>madflight-gustlab · Flight Control Studio</title>
+  <title>madflight · Flight Studio</title>
   <link rel="stylesheet" href="styles.css" />
   <script>window.DEFAULT_LANG = 'en';</script>
 </head>
 <body class="notranslate" translate="no">
 
 <header class="topbar">
-  <div class="topbar-left">
-    <div class="brand-icon" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="#f7f8f8" stroke-width="2" stroke-linecap="round">
-        <line x1="5" y1="5" x2="19" y2="19" />
-        <line x1="19" y1="5" x2="5" y2="19" />
-        <circle cx="5" cy="5" r="2.4" stroke="#707bf2" />
-        <circle cx="19" cy="5" r="2.4" stroke="#707bf2" />
-        <circle cx="5" cy="19" r="2.4" stroke="#8a8f98" />
-        <circle cx="19" cy="19" r="2.4" stroke="#8a8f98" />
-      </svg>
-    </div>
-    <div class="breadcrumb">
-      <span class="org">madflight-gustlab</span>
-      <span class="sep">/</span>
-      <span class="view" data-i18n="viewName">Flight Studio</span>
-    </div>
-    <div class="status-strip">
-      <span id="connPill" class="status-pill sim"><span class="dot"></span><span id="connText">Sim · 1000 Hz</span></span>
-      <span class="status-pill"><span class="dot" style="background:var(--purple)"></span><span id="ctlText">ADRC</span></span>
-      <span id="armPill" class="status-pill"><span class="dot"></span><span id="armText">Disarmed</span></span>
-      <span id="hzPill" class="status-pill mono tnum">50 Hz</span>
-    </div>
+  <div class="brand">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#f4f4f5" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+      <line x1="5" y1="5" x2="19" y2="19" />
+      <line x1="19" y1="5" x2="5" y2="19" />
+      <circle cx="5" cy="5" r="2.3" stroke="#707bf2" />
+      <circle cx="19" cy="5" r="2.3" stroke="#707bf2" />
+      <circle cx="5" cy="19" r="2.3" stroke="#8b8d98" />
+      <circle cx="19" cy="19" r="2.3" stroke="#8b8d98" />
+    </svg>
+    <span class="brand-name">madflight</span>
+    <span id="connStatus" class="status-dot" data-testid="conn-status"><i></i><span id="connLabel" data-i18n="sim">Sim</span></span>
   </div>
 
-  <div class="topbar-right">
-    <div class="seg" id="langSeg" title="Switch Language / 切换语言">
-      <button data-lang="en" class="active">EN</button>
-      <button data-lang="zh">中文</button>
+  <nav class="seg" id="tabSeg" aria-label="View">
+    <button data-tab="live" data-testid="tab-live" class="active" data-i18n="tabLive">Live</button>
+    <button data-tab="console" data-testid="tab-console" data-i18n="tabConsole">Console</button>
+  </nav>
+
+  <div class="top-actions">
+    <div class="seg" id="langSeg" aria-label="Language">
+      <button data-lang="en" data-testid="lang-en" class="active">EN</button>
+      <button data-lang="zh" data-testid="lang-zh">中文</button>
     </div>
-    <select id="baudSel" title="Baud Rate">
-      <option value="115200" selected>115200</option>
-      <option value="230400">230400</option>
-      <option value="921600">921600</option>
-    </select>
-    <button id="btnConnect" class="btn-primary" data-i18n="connect">Connect Serial</button>
-    <button id="btnSimToggle" class="btn-subtle active" data-i18n="simMode">Simulator</button>
-    <button id="btnEstop" class="btn-danger-ghost" data-i18n="estop">E-Stop</button>
+    <button id="btnConnect" class="btn-primary" data-testid="btn-connect" data-i18n="connect">Connect</button>
   </div>
 </header>
 
-<main class="workbench">
-  <!-- LEFT PANE: 3D Attitude + Wind Gust Lab -->
-  <aside class="pane pane-left">
-    <section class="section">
-      <div class="sec-hdr">
-        <div class="sec-title" data-i18n="card3d">Attitude &amp; Wind Vector</div>
-        <span class="sec-meta" id="fmBadge">Mode: ANGL</span>
-      </div>
-      <div class="viewport-frame">
+<div class="shell">
+  <main class="stage">
+    <!-- Live Telemetry & Oscilloscope View -->
+    <div id="viewLive" class="view-panel">
+      <section class="hero-row" aria-label="Attitude and Motors">
         <canvas id="cv3d" class="view3d"></canvas>
-      </div>
-      <div class="stat-grid tnum">
-        <div class="stat-cell">
-          <div class="lbl" data-i18n="roll">Roll &phi;</div>
-          <div class="val" id="valRoll">+0.0&deg;</div>
-          <div class="sub" id="valGx">0.0 &deg;/s</div>
-        </div>
-        <div class="stat-cell">
-          <div class="lbl" data-i18n="pitch">Pitch &theta;</div>
-          <div class="val" id="valPitch">+0.0&deg;</div>
-          <div class="sub" id="valGy">0.0 &deg;/s</div>
-        </div>
-        <div class="stat-cell">
-          <div class="lbl" data-i18n="yaw">Yaw &psi;</div>
-          <div class="val" id="valYaw">+0.0&deg;</div>
-          <div class="sub" id="valGz">0.0 &deg;/s</div>
-        </div>
-      </div>
-      <div class="motor-grid tnum">
-        <div class="mbar"><div class="top"><span data-i18n="m1">M1 RR</span><span id="m0v">0%</span></div><div class="track"><div id="m0b" class="fill"></div></div></div>
-        <div class="mbar"><div class="top"><span data-i18n="m2">M2 FR</span><span id="m1v">0%</span></div><div class="track"><div id="m1b" class="fill"></div></div></div>
-        <div class="mbar"><div class="top"><span data-i18n="m3">M3 RL</span><span id="m2v">0%</span></div><div class="track"><div id="m2b" class="fill"></div></div></div>
-        <div class="mbar"><div class="top"><span data-i18n="m4">M4 FL</span><span id="m3v">0%</span></div><div class="track"><div id="m3b" class="fill"></div></div></div>
-      </div>
-    </section>
-
-    <section class="section grow">
-      <div class="sec-hdr">
-        <div class="sec-title" data-i18n="cardGust">Wind Gust Lab</div>
-        <span class="sec-meta tnum" id="gustReadout">0 °/s²</span>
-      </div>
-      <div class="btn-row">
-        <select id="gustType" style="flex:1">
-          <option value="none" data-i18n="gustNone">Calm Air (0 °/s²)</option>
-          <option value="step" data-i18n="gustStep">Step Crosswind Gust</option>
-          <option value="onecos" selected data-i18n="gustOnecos">1-Cosine Gust Pulse</option>
-          <option value="dryden" data-i18n="gustDryden">Dryden Turbulence</option>
-        </select>
-        <button id="btnInjectGust" class="btn-outline"><span data-i18n="injectGust">Inject</span><span class="kbd">G</span></button>
-      </div>
-      <div class="prop-list">
-        <div class="prop-row">
-          <label data-i18n="gustTorque">Gust Torque</label>
-          <input id="gustAmp" type="range" min="100" max="2400" step="50" value="1200" />
-          <input id="gustAmpNum" class="tnum" type="number" min="100" max="2400" step="50" value="1200" />
-        </div>
-        <div class="prop-row">
-          <label data-i18n="setAngle">Target Angle</label>
-          <input id="simStick" type="range" min="-25" max="25" step="1" value="0" />
-          <input id="simStickNum" class="tnum" type="number" min="-25" max="25" step="1" value="0" />
-        </div>
-      </div>
-      <div class="btn-row">
-        <button id="btnZeroStick" class="btn-outline" data-i18n="btnLevel">Zero</button>
-        <button id="btnResetSim" class="btn-outline" data-i18n="btnReset">Reset</button>
-        <button id="btnDuel" class="btn-outline" style="flex:1"><span data-i18n="btnDuel">PID vs ADRC Duel</span><span class="kbd">D</span></button>
-      </div>
-      <div class="duel-box">
-        <div id="duelPrompt" style="font-size:11px; color:var(--text-muted); text-align:center;" data-i18n="duelPrompt">
-          Press D or click "PID vs ADRC Duel" to compare gust rejection.
-        </div>
-        <table id="duelTable" class="duel-table tnum" style="display:none">
-          <thead>
-            <tr><th data-i18n="duelMetric">Roll Metric</th><th>BASIC PID</th><th>LADRC+ESO</th></tr>
-          </thead>
-          <tbody id="duelBody"></tbody>
-        </table>
-      </div>
-    </section>
-  </aside>
-
-  <!-- CENTER PANE: Oscilloscope + Serial Console -->
-  <section class="pane pane-center">
-    <div class="section grow">
-      <div class="sec-hdr">
-        <div class="sec-title" data-i18n="cardScope">Telemetry Oscilloscope</div>
-        <div class="btn-row">
-          <div class="seg" id="axisSeg">
-            <button data-axis="0" class="active" data-i18n="axRoll">Roll</button>
-            <button data-axis="1" data-i18n="axPitch">Pitch</button>
-            <button data-axis="2" data-i18n="axYaw">Yaw</button>
+        <div class="telemetry-summary">
+          <div class="angles tnum">
+            <div class="angle-item"><div class="k" data-i18n="roll">Roll</div><div id="vRoll" class="v">+0.0°</div></div>
+            <div class="angle-item"><div class="k" data-i18n="pitch">Pitch</div><div id="vPitch" class="v">+0.0°</div></div>
+            <div class="angle-item"><div class="k" data-i18n="yaw">Yaw</div><div id="vYaw" class="v">+0.0°</div></div>
           </div>
-          <button id="btnPause" class="btn-subtle" data-i18n="pause">Pause</button>
-          <button id="btnClearPlot" class="btn-subtle" data-i18n="clear">Clear</button>
-          <button id="btnExportCsv" class="btn-subtle" data-i18n="exportCsv">Export CSV</button>
+          <div class="motors tnum">
+            <div class="motor"><div class="top"><span data-i18n="m1">M1</span><span id="m0v">0%</span></div><div class="bar"><i id="m0b"></i></div></div>
+            <div class="motor"><div class="top"><span data-i18n="m2">M2</span><span id="m1v">0%</span></div><div class="bar"><i id="m1b"></i></div></div>
+            <div class="motor"><div class="top"><span data-i18n="m3">M3</span><span id="m2v">0%</span></div><div class="bar"><i id="m2b"></i></div></div>
+            <div class="motor"><div class="top"><span data-i18n="m4">M4</span><span id="m3v">0%</span></div><div class="bar"><i id="m3b"></i></div></div>
+          </div>
+          <div class="results-strip tnum">
+            <div class="res-group">
+              <span class="title" data-i18n="stepTitle">Step</span>
+              <div class="res-vals">
+                <span><b>tr</b><em id="mTr" data-testid="metric-tr" style="font-style:normal">--</em></span>
+                <span><b>Mp</b><em id="mMp" data-testid="metric-mp" style="font-style:normal">--</em></span>
+                <span><b>ts</b><em id="mTs" data-testid="metric-ts" style="font-style:normal">--</em></span>
+                <span><b>ess</b><em id="mEss" data-testid="metric-ess" style="font-style:normal">--</em></span>
+              </div>
+            </div>
+            <div class="res-group">
+              <span class="title" data-i18n="duelTitle">Gust Duel</span>
+              <div class="res-vals"><span id="heroDuel" class="delta" data-testid="duel-delta">--</span></div>
+            </div>
+          </div>
         </div>
-      </div>
+      </section>
 
-      <div class="filter-bar">
-        <div class="ch-pills">
-          <span class="ch-pill on" data-ch="sp"><span class="sw" style="background:#d0d4dc"></span><span data-i18n="chSp">Setpoint</span></span>
-          <span class="ch-pill on" data-ch="act"><span class="sw" style="background:#707bf2"></span><span data-i18n="chAct">Gyro Rate</span></span>
-          <span class="ch-pill on" data-ch="ang"><span class="sw" style="background:#4cb782"></span><span data-i18n="chAng">Angle ×5</span></span>
-          <span class="ch-pill on" data-ch="p"><span class="sw" style="background:#d4b46a"></span><span data-i18n="chP">P-Term</span></span>
-          <span class="ch-pill on" data-ch="i"><span class="sw" style="background:#9e8cfc"></span><span data-i18n="chI">I / ESO-FF</span></span>
-          <span class="ch-pill" data-ch="d"><span class="sw" style="background:#e5484d"></span><span data-i18n="chD">D-Term</span></span>
-          <span class="ch-pill on" data-ch="z2"><span class="sw" style="background:#f2994a"></span><span data-i18n="chZ2">ESO z₂</span></span>
+      <section class="scope-section" aria-label="Oscilloscope">
+        <div class="scope-bar">
+          <div class="ch-list">
+            <button class="ch-btn on" data-ch="sp"><i style="background:#a1a1aa"></i><span data-i18n="chSp">Target</span></button>
+            <button class="ch-btn on" data-ch="act"><i style="background:#707bf2"></i><span data-i18n="chAct">Gyro</span></button>
+            <button class="ch-btn on" data-ch="ang"><i style="background:#34d399"></i><span data-i18n="chAng">Angle</span></button>
+            <button class="ch-btn on" data-ch="i"><i style="background:#a78bfa"></i><span data-i18n="chI">ESO FF</span></button>
+            <button class="ch-btn on" data-ch="z2"><i style="background:#f59e0b"></i><span data-i18n="chZ2">Disturbance</span></button>
+          </div>
+          <div class="row" style="flex:0 0 auto">
+            <div class="seg" id="axisSeg">
+              <button data-axis="0" class="active" data-i18n="roll">Roll</button>
+              <button data-axis="1" data-i18n="pitch">Pitch</button>
+              <button data-axis="2" data-i18n="yaw">Yaw</button>
+            </div>
+            <button id="btnPause" class="btn-ghost" data-testid="btn-pause" data-i18n="pause">Pause</button>
+          </div>
         </div>
-        <span class="sec-meta tnum" id="scopeScale">±120</span>
-      </div>
-
-      <div class="scope-stage">
-        <canvas id="cvScope" class="scope"></canvas>
-      </div>
-
-      <div class="stat-grid cols-5 tnum">
-        <div class="stat-cell sm"><div class="lbl" data-i18n="kpiSp">Setpoint</div><div class="val" id="mSp">0.0</div></div>
-        <div class="stat-cell sm"><div class="lbl" data-i18n="kpiAct">Gyro</div><div class="val" id="mAct" style="color:var(--indigo-hi)">0.0</div></div>
-        <div class="stat-cell sm"><div class="lbl" data-i18n="kpiP">P-Term</div><div class="val" id="mP" style="color:#d4b46a">0.000</div></div>
-        <div class="stat-cell sm"><div class="lbl" data-i18n="kpiI">I / ESO</div><div class="val" id="mI" style="color:var(--purple)">0.000</div></div>
-        <div class="stat-cell sm"><div class="lbl" data-i18n="kpiZ2">ESO z₂</div><div class="val" id="mZ2" style="color:var(--amber)">0.0</div></div>
-      </div>
+        <div class="scope-wrap"><canvas id="cvScope" class="scope"></canvas></div>
+      </section>
     </div>
 
-    <div class="section cli-dock">
-      <div class="sec-hdr">
-        <div class="sec-title" data-i18n="cardCli">Serial Console</div>
-        <div class="btn-row">
-          <button class="btn-subtle" onclick="sendQuick('help')">help</button>
-          <button class="btn-subtle" onclick="sendQuick('dump pid')">dump pid</button>
-          <button class="btn-subtle" onclick="sendQuick('pimu')">pimu</button>
-          <button class="btn-subtle" onclick="sendQuick('calimu')">calimu</button>
-          <button class="btn-subtle" onclick="clearTerm()" data-i18n="clear">Clear</button>
+    <!-- Clean Serial Console View -->
+    <div id="viewConsole" class="view-panel" hidden>
+      <div class="console-bar">
+        <div class="row" style="flex:0 0 auto">
+          <button class="btn-ghost" data-cmd="dump pid">dump pid</button>
+          <button class="btn-ghost" data-cmd="pimu">pimu</button>
+          <button class="btn-ghost" data-cmd="calimu">calimu</button>
+          <button id="btnCsv" class="btn-ghost" data-i18n="exportCsv">Export CSV</button>
+          <button id="btnClearCli" class="btn-ghost" data-i18n="clear">Clear</button>
+        </div>
+        <div class="row" style="flex:0 0 auto">
+          <select id="baudSel" aria-label="Baud Rate">
+            <option value="115200" selected>115200</option>
+            <option value="230400">230400</option>
+            <option value="921600">921600</option>
+          </select>
+          <button id="btnEstop" class="btn-danger" data-testid="btn-estop" data-i18n="estop">E-Stop</button>
         </div>
       </div>
       <div id="termLog" class="term"></div>
-      <div class="term-input">
-        <input id="termCmd" type="text" data-i18n-placeholder="cliPlaceholder" placeholder="Run CLI command..." />
-        <button id="btnSendCmd" class="btn-outline" data-i18n="send">Send</button>
+      <div class="cmd-row">
+        <input id="cliInput" type="text" data-i18n-ph="cliPh" placeholder="CLI command..." />
+        <button id="btnSendCli" class="btn-primary" data-i18n="send">Send</button>
       </div>
     </div>
-  </section>
+  </main>
 
-  <!-- RIGHT INSPECTOR PANE: Controller Inspector + Step-Response Evaluator -->
-  <aside class="pane pane-right">
-    <section class="section">
-      <div class="sec-hdr">
-        <div class="sec-title" data-i18n="cardTuner">Controller Inspector</div>
+  <aside class="inspector" aria-label="Inspector">
+    <section class="insp-group">
+      <div class="insp-hdr">
+        <span class="insp-title" data-i18n="controller">Controller</span>
         <div class="seg" id="ctlSeg">
-          <button data-ctl="BASIC">BASIC</button>
-          <button data-ctl="ADRC" class="active">ADRC</button>
+          <button data-ctl="ADRC" data-testid="ctl-adrc" class="active">ADRC</button>
+          <button data-ctl="BASIC" data-testid="ctl-basic">PID</button>
         </div>
       </div>
 
-      <div id="panelBasic" class="prop-list" style="display:none;">
-        <div class="prop-row"><label><span data-i18n="lblRollP">Roll P</span><span class="code">kp0</span></label><input data-p="pid_kp0" type="range" min="5" max="120" step="1" value="45" /><input data-pn="pid_kp0" class="tnum" type="number" value="45" /></div>
-        <div class="prop-row"><label><span data-i18n="lblRollI">Roll I</span><span class="code">ki0</span></label><input data-p="pid_ki0" type="range" min="0" max="200" step="2" value="80" /><input data-pn="pid_ki0" class="tnum" type="number" value="80" /></div>
-        <div class="prop-row"><label><span data-i18n="lblRollD">Roll D</span><span class="code">kd0</span></label><input data-p="pid_kd0" type="range" min="0" max="80" step="1" value="30" /><input data-pn="pid_kd0" class="tnum" type="number" value="30" /></div>
-        <div class="prop-row"><label><span data-i18n="lblAngMult">Angle Gain</span><span class="code">mult</span></label><input data-p="pid_angl_mult" type="range" min="1" max="12" step="0.5" value="5" /><input data-pn="pid_angl_mult" class="tnum" type="number" step="0.5" value="5" /></div>
-        <div class="prop-row"><label><span data-i18n="lblILim">I-Limit</span><span class="code">%</span></label><input data-p="pid_i_limit" type="range" min="5" max="50" step="1" value="15" /><input data-pn="pid_i_limit" class="tnum" type="number" value="15" /></div>
-        <div class="prop-row"><label><span data-i18n="lblDLpf">D-LPF</span><span class="code">Hz</span></label><input data-p="pid_filt0_freq" type="range" min="10" max="120" step="5" value="30" /><input data-pn="pid_filt0_freq" class="tnum" type="number" value="30" /></div>
+      <div id="fieldsAdrc" class="insp-group" style="padding-top:0;border:none;gap:12px">
+        <div class="field"><div class="field-top"><span data-i18n="wc">Bandwidth ωc</span><span id="val_wc" class="val tnum">22</span></div><input type="range" data-param="wc" min="6" max="45" step="1" value="22" /></div>
+        <div class="field"><div class="field-top"><span data-i18n="wo">Observer ωo</span><span id="val_wo" class="val tnum">75</span></div><input type="range" data-param="wo" min="20" max="140" step="2" value="75" /></div>
+        <div class="field"><div class="field-top"><span data-i18n="b0">Gain b₀</span><span id="val_b0" class="val tnum">18000</span></div><input type="range" data-param="b0" min="4000" max="40000" step="500" value="18000" /></div>
+        <div class="field"><div class="field-top"><span data-i18n="kff">Feedforward kff</span><span id="val_kff" class="val tnum">1.0</span></div><input type="range" data-param="kff" min="0" max="1.2" step="0.05" value="1.0" /></div>
       </div>
 
-      <div id="panelAdrc" class="prop-list">
-        <div class="prop-row"><label><span data-i18n="lblWc">ωc Rate</span><span class="code">kp0</span></label><input data-p="adrc_wc" type="range" min="6" max="45" step="1" value="22" /><input data-pn="adrc_wc" class="tnum" type="number" value="22" /></div>
-        <div class="prop-row"><label><span data-i18n="lblWo">ωo ESO</span><span class="code">ki0</span></label><input data-p="adrc_wo" type="range" min="20" max="140" step="2" value="75" /><input data-pn="adrc_wo" class="tnum" type="number" value="75" /></div>
-        <div class="prop-row"><label><span data-i18n="lblB0">b₀ Gain</span><span class="code">ka0</span></label><input data-p="adrc_b0" type="range" min="4000" max="40000" step="500" value="18000" /><input data-pn="adrc_b0" class="tnum" type="number" step="500" value="18000" /></div>
-        <div class="prop-row"><label><span data-i18n="lblKff">kff Comp</span><span class="code">kb0</span></label><input data-p="adrc_kff" type="range" min="0" max="1.2" step="0.05" value="1.0" /><input data-pn="adrc_kff" class="tnum" type="number" step="0.05" value="1.0" /></div>
-        <div class="prop-row"><label><span data-i18n="lblKdDamp">D-Damp</span><span class="code">kd0</span></label><input data-p="adrc_kd" type="range" min="0" max="40" step="1" value="8" /><input data-pn="adrc_kd" class="tnum" type="number" value="8" /></div>
-        <div class="prop-row"><label><span data-i18n="lblEsoLim">ESO Lim</span><span class="code">%</span></label><input data-p="adrc_ilim" type="range" min="10" max="60" step="1" value="35" /><input data-pn="adrc_ilim" class="tnum" type="number" value="35" /></div>
+      <div id="fieldsBasic" class="insp-group" hidden style="padding-top:0;border:none;gap:12px">
+        <div class="field"><div class="field-top"><span data-i18n="kp">Proportional P</span><span id="val_kp" class="val tnum">45</span></div><input type="range" data-param="kp" min="5" max="120" step="1" value="45" /></div>
+        <div class="field"><div class="field-top"><span data-i18n="ki">Integral I</span><span id="val_ki" class="val tnum">80</span></div><input type="range" data-param="ki" min="0" max="200" step="2" value="80" /></div>
+        <div class="field"><div class="field-top"><span data-i18n="kd">Derivative D</span><span id="val_kd" class="val tnum">30</span></div><input type="range" data-param="kd" min="0" max="80" step="1" value="30" /></div>
+        <div class="field"><div class="field-top"><span data-i18n="ang">Angle Gain</span><span id="val_ang" class="val tnum">5.0</span></div><input type="range" data-param="ang" min="1" max="12" step="0.5" value="5.0" /></div>
       </div>
 
-      <div class="btn-row">
-        <button id="btnApplyParams" class="btn-primary" style="flex:1" data-i18n="applyLive">Apply Live</button>
-        <button id="btnReadParams" class="btn-outline" data-i18n="readFc">Read</button>
-        <button id="btnSaveFlash" class="btn-outline" data-i18n="saveFlash">Save Flash</button>
-      </div>
-      <div class="btn-row">
-        <button class="btn-subtle" style="flex:1" onclick="applyPreset('pid_default')" data-i18n="presetPid">BF PID</button>
-        <button class="btn-subtle" style="flex:1" onclick="applyPreset('adrc_nom')" data-i18n="presetAdrc">ADRC Nom</button>
-        <button class="btn-subtle" style="flex:1" onclick="applyPreset('adrc_gust')" data-i18n="presetGust">High-Gust</button>
+      <div class="row">
+        <button id="btnApply" class="btn-primary" data-testid="btn-apply" data-i18n="apply">Apply</button>
+        <button id="btnSave" data-testid="btn-save" data-i18n="save">Save</button>
       </div>
     </section>
 
-    <section class="section grow">
-      <div class="sec-hdr">
-        <div class="sec-title" data-i18n="cardStep">Step-Response Evaluator</div>
-        <span class="sec-meta" id="stepStatus" data-i18n="idle">Idle</span>
+    <section class="insp-group">
+      <div class="insp-hdr"><span class="insp-title" data-i18n="experiments">Experiments</span></div>
+      <select id="gustSel" aria-label="Gust Profile">
+        <option value="onecos" selected data-i18n="gustOnecos">1-Cosine Gust</option>
+        <option value="step" data-i18n="gustStep">Step Gust</option>
+        <option value="dryden" data-i18n="gustDryden">Dryden Wind</option>
+      </select>
+      <div class="row">
+        <button id="btnGust" data-testid="btn-gust" data-i18n="gust">Inject Gust</button>
+        <button id="btnStep" data-testid="btn-step" data-i18n="step">Step +15°</button>
       </div>
-      <div class="prop-list">
-        <div class="prop-row">
-          <label data-i18n="stepAmp">Amplitude (°)</label>
-          <input id="stepAmp" type="range" min="5" max="20" step="1" value="15" />
-          <input id="stepAmpNum" class="tnum" type="number" min="5" max="20" step="1" value="15" />
-        </div>
-        <div class="prop-row">
-          <label data-i18n="stepDur">Duration (ms)</label>
-          <input id="stepDur" type="range" min="400" max="2000" step="100" value="1200" />
-          <input id="stepDurNum" class="tnum" type="number" min="400" max="2000" step="100" value="1200" />
-        </div>
+      <button id="btnDuel" data-testid="btn-duel" data-i18n="duel">PID vs ADRC</button>
+
+      <div class="duel-mini tnum">
+        <span class="hd"></span><span class="hd" style="text-align:right">PID</span><span class="hd" style="text-align:right">ADRC</span>
+        <span class="lb" data-i18n="peak">Peak</span><span id="dPeakPid" class="pid">--</span><span id="dPeakAdrc" class="adrc" data-testid="duel-peak-adrc">--</span>
+        <span class="lb" data-i18n="rms">RMS</span><span id="dRmsPid" class="pid">--</span><span id="dRmsAdrc" class="adrc" data-testid="duel-rms-adrc">--</span>
       </div>
-      <div class="btn-row">
-        <button id="btnRunStep" class="btn-outline" style="flex:1"><span data-i18n="runStep">Run Step Test</span><span class="kbd">S</span></button>
-        <button id="btnStopStep" class="btn-subtle" data-i18n="cancel">Stop</button>
-      </div>
-      <div class="stat-grid cols-2 tnum">
-        <div class="stat-cell sm"><div class="lbl" data-i18n="stTr">Rise Time tr</div><div class="val" id="stTr">--</div><div class="sub">10% &rarr; 90%</div></div>
-        <div class="stat-cell sm"><div class="lbl" data-i18n="stMp">Overshoot Mp</div><div class="val" id="stMp">--</div><div class="sub">Peak %</div></div>
-        <div class="stat-cell sm"><div class="lbl" data-i18n="stTs">Settling ts</div><div class="val" id="stTs">--</div><div class="sub">&plusmn;5% band</div></div>
-        <div class="stat-cell sm"><div class="lbl" data-i18n="stEss">Steady Err ess</div><div class="val" id="stEss">--</div><div class="sub">Tail mean</div></div>
-      </div>
-      <div class="safety-note" data-i18n-html="safetyHtml"></div>
     </section>
   </aside>
-</main>
-
-<footer class="statusbar">
-  <div class="shortcuts">
-    <span class="shortcut-item"><span class="kbd">Space</span><span data-i18n="scPause">Pause</span></span>
-    <span class="shortcut-item"><span class="kbd">G</span><span data-i18n="scGust">Gust</span></span>
-    <span class="shortcut-item"><span class="kbd">S</span><span data-i18n="scStep">Step</span></span>
-    <span class="shortcut-item"><span class="kbd">D</span><span data-i18n="scDuel">Duel</span></span>
-  </div>
-  <div id="footerStats" class="tnum" style="font-family:var(--mono)">Frames 0 · Buffer 0</div>
-</footer>
+</div>
 
 <script src="app.js"></script>
 </body>

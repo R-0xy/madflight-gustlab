@@ -13,17 +13,20 @@
 
 ---
 
-## 界面预览 — 中英双语 Web Serial 网页地面站
+## 界面预览 — 极简中英双语 Web Serial 调参台
 
-### 简体中文界面（[`web-gcs/index_zh.html`](web-gcs/index_zh.html)）
+以 Linear / Apple Notes 的克制美学重构：**砍掉标语、提示语与次要标签**，采用极简两栏布局（顶栏 `实时 / 终端` 分页 + 右侧 4 参数检查器），同时兼顾 **UX**（直观干净）、**DX**（零依赖纯静态 HTML/CSS/JS）与 **AX**（语义化 `data-testid` 标记与 `window.__GCS__` 编程接口）。
+
+### 简体中文（[`web-gcs/index_zh.html`](web-gcs/index_zh.html)）
 ![Web Serial GCS 简体中文版](docs/web_gcs_zh.png)
 
-### English Interface（[`web-gcs/index.html`](web-gcs/index.html)）
-![Web Serial GCS English Edition](docs/web_gcs_en.png)
+### English（[`web-gcs/index.html`](web-gcs/index.html)）
+![Web Serial GCS English](docs/web_gcs_en.png)
 
-用 Chrome / Edge 直接打开 [`web-gcs/index_zh.html`](web-gcs/index_zh.html)（中文入口）或 [`web-gcs/index.html`](web-gcs/index.html)（英文入口），**零驱动、零 Electron、零后端依赖**，顶栏支持一键实时切换 `EN / 中文`：
-- **真机 Web Serial 模式**：通过 USB 串口直连飞控（`115200` / `230400` / `921600` 波特率），自动开启 `50 Hz`（支持 `1–100 Hz`）`@GCS` 结构化遥测流，在线读写保存 `pid_*` 参数，并可安全触发限幅台架阶跃响应测评。
-- **内置 1000 Hz 物理仿真模式**：无硬件也可即开即用——实时切换 `BASIC PID` 与 `ADRC (ESO)`，注入阶跃侧风 / 1-余弦阵风脉冲 / Dryden 连续湍流，并一键运行确定性 **PID / ADRC 阵风对决**。
+用 Chrome / Edge 直接打开 [`web-gcs/index_zh.html`](web-gcs/index_zh.html) 或 [`web-gcs/index.html`](web-gcs/index.html)，**零驱动、零 Electron、零后端依赖**，顶栏支持一键切换 `EN / 中文`：
+- **真机模式（`连接串口`）**：Web Serial 直连飞控（`115200` / `230400` / `921600`），自动接收 50 Hz `@GCS` NDJSON 遥测、在线应用/保存参数，并在 `终端` 分页提供完整 CLI、CSV 导出与急停。
+- **内置 1000 Hz 物理仿真**：无硬件即可体验——切换 `ADRC` / `PID`，注入 `1-余弦 / 阶跃 / Dryden` 阵风（快捷键 `G`）、触发 `+15°` 阶跃测评（`S`）及 `PID / ADRC 对比`（`D`）。
+- **智能体与自动化接口（`window.__GCS__`）**：暴露 `getState()`、`setLang('en'|'zh')`、`setTab('live'|'console')`、`setController('ADRC'|'BASIC')`、`injectGust()`、`runStep()`、`runDuel()`、`sendCli(cmd)`。
 
 ---
 

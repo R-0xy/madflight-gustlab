@@ -14,17 +14,20 @@
 
 ---
 
-## Preview — Bilingual Web Serial GCS & Anti-Gust Studio (EN / 中文)
+## Preview — Bilingual Minimal Web Serial Studio (EN / 中文)
 
-### English Edition ([`web-gcs/index.html`](web-gcs/index.html))
-![Web Serial GCS English Edition](docs/web_gcs_en.png)
+Designed with Linear / Apple Notes restraint: **zero slogans, zero clutter, two-pane layout (`Live` / `Console`)**, optimizing **UX** (calm high-contrast workspace), **DX** (zero-dependency HTML/CSS/JS), and **AX** (semantic landmarks, `data-testid` selectors, and `window.__GCS__` programmatic API).
 
-### Simplified Chinese Edition ([`web-gcs/index_zh.html`](web-gcs/index_zh.html))
-![Web Serial GCS Chinese Edition](docs/web_gcs_zh.png)
+### English ([`web-gcs/index.html`](web-gcs/index.html))
+![Web Serial GCS English](docs/web_gcs_en.png)
 
-Open [`web-gcs/index.html`](web-gcs/index.html) (English) or [`web-gcs/index_zh.html`](web-gcs/index_zh.html) (简体中文) directly in Chrome or Edge — **no drivers, Electron app, or Python backend required**, with instant top-bar `EN / 中文` switching:
-- **Hardware Live Mode**: Connects over USB via Web Serial API (`115200` / `230400` / `921600` baud), automatically streams `@GCS` NDJSON telemetry at `50 Hz` (`1–100 Hz`), reads/writes `pid_*` parameters live, and triggers safe bounded bench step-response tests.
-- **Built-in 1000 Hz Physics Simulator**: Runs immediately with zero hardware attached — switch live between `BASIC PID` and `ADRC (LESO)`, inject Step / 1-Cosine / Dryden wind gusts, and run an instant `PID vs ADRC Gust Duel`.
+### 简体中文 ([`web-gcs/index_zh.html`](web-gcs/index_zh.html))
+![Web Serial GCS Chinese](docs/web_gcs_zh.png)
+
+Open [`web-gcs/index.html`](web-gcs/index.html) or [`web-gcs/index_zh.html`](web-gcs/index_zh.html) directly in Chrome / Edge — **no drivers, Electron, or backend required**:
+- **Hardware Mode (`Connect`)**: USB Web Serial (`115200` / `230400` / `921600`), 50 Hz `@GCS` NDJSON telemetry, live parameter apply/save, Serial Console tab, CSV export, and E-Stop.
+- **Built-in 1000 Hz Simulator**: Runs immediately with zero hardware — toggle `ADRC` / `PID`, inject `1-Cosine` / `Step` / `Dryden` gusts (`G`), trigger `+15°` step test (`S`), and run `PID vs ADRC` duel (`D`).
+- **Agent & Test API (`window.__GCS__`)**: `getState()`, `setLang('en'|'zh')`, `setTab('live'|'console')`, `setController('ADRC'|'BASIC')`, `injectGust()`, `runStep()`, `runDuel()`, `sendCli(cmd)`.
 
 ---
 
