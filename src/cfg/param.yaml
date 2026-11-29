@@ -1,0 +1,1451 @@
+# =========================================================================================
+#  Parameter List
+# =========================================================================================
+# This list is used to generate the cfg parametes, e.g. cfg.imu_cal_ax
+#
+# IMPORTANT
+#
+#  - ONLY add new parameters/options at end of the list (when reading an old config without the parameter, the new parameter will be set to the default defined here)
+#  - NEVER rename, delete, insert or move parameters/options
+#  - USE float or to 24 bit integers to stay compatible with MAVLink which always uses float (a float can represent all 24 bit integers plus sign: i.e. -16,777,216 to +16,777,216 inclusive)
+#
+#   name:     Parameter name - max 16 char long - lowercase a-z plus '_' only [required]
+#   default:  Default value [required]
+#   datatype: Only use float or int32_t [required]
+#   type:     f=float, i=int32_t, e=enum, p=pin (numeric for ESP32/RP2, pinname e.g. PB3 for STM32)  [required]
+#   options:  List of options for e(enum) - no spaces, max 16 char per option  [required for type=e]
+#   comment:  Single line comment [optional]
+#   since:    Parameter exist since madflight version [optional]
+
+version: "2.4.4-DEV"
+
+# Global enums
+enum:
+  FlightMode:
+    datatype: "enum class FlightMode : uint32_t"
+    options:
+      - CUSTOM0
+      - CUSTOM1
+      - CUSTOM2
+      - CUSTOM3
+      - CUSTOM4
+      - CUSTOM5
+      - RATE           #copter
+      - ANGLE          #copter
+      - PLANE_MANUAL   #plane
+      - PLANE_ROLL     #plane
+      - PLANE_FBWA     #plane
+      - COPTER_ALTHOLD #copter
+  MF_FilterType:
+    datatype: "enum class MF_FilterType : uint32_t"
+    options:
+      - NONE
+      - PT1
+      - PT2
+      - PT3
+      - BIQUAD
+      - NOTCH
+
+# Global parameters
+param:
+  imu_cal_ax:
+    default: 0
+    datatype: float
+    type: 'f'
+    comment: "Accel x zero offset calibration"
+    since: v1.3.4
+  imu_cal_ay:
+    default: 0
+    datatype: float
+    type: 'f'
+    comment: "Accel y zero offset calibration"
+  imu_cal_az:
+    default: 0
+    datatype: float
+    type: 'f'
+    comment: "Accel z zero offset calibration"
+  imu_cal_gx:
+    default: 0
+    datatype: float
+    type: 'f'
+    comment: "Gyro x zero offset calibration"
+  imu_cal_gy:
+    default: 0
+    datatype: float
+    type: 'f'
+    comment: "Gyro y zero offset calibration"
+  imu_cal_gz:
+    default: 0
+    datatype: float
+    type: 'f'
+    comment: "Gyro z zero offset calibration"
+  mag_cal_x:
+    default: 0
+    datatype: float
+    type: 'f'
+    comment: "Magnetometer x zero offset calibration"
+  mag_cal_y:
+    default: 0
+    datatype: float
+    type: 'f'
+    comment: "Magnetometer y zero offset calibration"
+  mag_cal_z:
+    default: 0
+    datatype: float
+    type: 'f'
+    comment: "Magnetometer z zero offset calibration"
+  mag_cal_sx:
+    default: 1
+    datatype: float
+    type: 'f'
+    comment: "Magnetometer x scale calibration"
+  mag_cal_sy:
+    default: 1
+    datatype: float
+    type: 'f'
+    comment: "Magnetometer y scale calibration"
+  mag_cal_sz:
+    default: 1
+    datatype: float
+    type: 'f'
+    comment: "Magnetometer z scale calibration"
+  bat_cal_v:
+    default: 1
+    datatype: float
+    type: 'f'
+    comment: "Battery ADC voltage scale calibration, value is actual_voltage_in_v / adc_reading"
+  bat_cal_i:
+    default: 1
+    datatype: float
+    type: 'f'
+    comment: "Battery ADC current scale calibration, value is actual_current_in_a / adc_reading (For INA226 and INA228 this is the Rshunt value in ohm)"
+
+  rcl_thr_ch:
+    default: 3
+    datatype: int32_t
+    type: 'i'
+    comment: "Throttle Channel (1-based) - default is AETR,arm,flightmode"
+  rcl_thr_pull:
+    default: 1100
+    datatype: int32_t
+    type: 'i'
+    comment: "Throttle Stick Pulled PWM in [us] 500-2500"
+  rcl_thr_mid:
+    default: 1500
+    datatype: int32_t
+    type: 'i'
+    comment: "Throttle Stick Centered PWM in [us] 500-2500"
+  rcl_thr_push:
+    default: 1900
+    datatype: int32_t
+    type: 'i'
+    comment: "Throttle Stick Pushed PWM in [us] 500-2500"
+  rcl_rol_ch:
+    default: 1
+    datatype: int32_t
+    type: 'i'
+    comment: "Roll Channel (1-based) - default is AETR,arm,flightmode"
+  rcl_rol_left:
+    default: 1100
+    datatype: int32_t
+    type: 'i'
+    comment: "Roll Stick Left PWM in [us] 500-2500"
+  rcl_rol_mid:
+    default: 1500
+    datatype: int32_t
+    type: 'i'
+    comment: "Roll Stick Center PWM in [us] 500-2500"
+  rcl_rol_right:
+    default: 1900
+    datatype: int32_t
+    type: 'i'
+    comment: "Roll Stick Right PWM in [us] 500-2500"
+  rcl_pit_ch:
+    default: 2
+    datatype: int32_t
+    type: 'i'
+    comment: Pitch Channel (1-based) - default is AETR,arm,flightmode
+  rcl_pit_pull:
+    default: 1100
+    datatype: int32_t
+    type: 'i'
+    comment: "Pitch Stick Pulled PWM in [us] 500-2500"
+  rcl_pit_mid:
+    default: 1500
+    datatype: int32_t
+    type: 'i'
+    comment: "Pitch Stick Centered PWM in [us] 500-2500"
+  rcl_pit_push:
+    default: 1900
+    datatype: int32_t
+    type: 'i'
+    comment: "Pitch Stick Pushed PWM in [us] 500-2500"
+  rcl_yaw_ch:
+    default: 4
+    datatype: int32_t
+    type: 'i'
+    comment: "Yaw Channel (1-based) - default is AETR,arm,flightmode"
+  rcl_yaw_left:
+    default: 1100
+    datatype: int32_t
+    type: 'i'
+    comment: "Yaw Stick Left PWM in [us] 500-2500"
+  rcl_yaw_mid:
+    default: 1500
+    datatype: int32_t
+    type: 'i'
+    comment: "Yaw Stick Center PWM in [us] 500-2500"
+  rcl_yaw_right:
+    default: 1900
+    datatype: int32_t
+    type: 'i'
+    comment: "Yaw Stick Right PWM in [us] 500-2500"
+  rcl_arm_ch:
+    default: 5
+    datatype: int32_t
+    type: 'i'
+    comment: "Arm Channel (1-based) - default is AETR,arm,flightmode"
+  rcl_arm_min:
+    default: 1600
+    datatype: int32_t
+    type: 'i'
+    comment: "Minimum PWM for ARMED"
+  rcl_arm_max:
+    default: 2500
+    datatype: int32_t
+    type: 'i'
+    comment: "Maximum PWM for ARMED"
+  rcl_flt_ch:
+    default: 6
+    datatype: int32_t
+    type: 'i'
+    comment: "Flight Mode Channel (1-based) - default is AETR,arm,flightmode"
+  rcl_flt_min:
+    default: 1165
+    datatype: int32_t
+    type: 'i'
+    comment: "Flight Mode 6-pos Switch Lowest PWM (flight mode 0)"
+  rcl_flt_max:
+    default: 1815
+    datatype: int32_t
+    type: 'i'
+    comment: "Flight Mode 6-pos Switch Highest PWM (flight mode 5)"
+
+# v2.0.0 additions
+  pin_ser0_rx:
+    since: v2.0.0
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Serial0 RX Pin"
+  pin_ser1_rx:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Serial1 RX Pin"
+  pin_ser2_rx:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Serial2 RX Pin"
+  pin_ser3_rx:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Serial3 RX Pin"
+  pin_ser4_rx:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Serial4 RX Pin"
+  pin_ser5_rx:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Serial5 RX Pin"
+  pin_ser6_rx:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Serial6 RX Pin"
+  pin_ser7_rx:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Serial7 RX Pin"
+  pin_ser0_tx:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Serial0 TX Pin"
+  pin_ser1_tx:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Serial1 TX Pin"
+  pin_ser2_tx:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Serial2 TX Pin"
+  pin_ser3_tx:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Serial3 TX Pin"
+  pin_ser4_tx:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Serial4 TX Pin"
+  pin_ser5_tx:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Serial5 TX Pin"
+  pin_ser6_tx:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Serial6 TX Pin"
+  pin_ser7_tx:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Serial7 TX Pin"
+  pin_ser0_inv:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Serial0 Inverter Pin"
+  pin_ser1_inv:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Serial1 Inverter Pin"
+  pin_ser2_inv:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Serial2 Inverter Pin"
+  pin_ser3_inv:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Serial3 Inverter Pin"
+  pin_ser4_inv:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Serial4 Inverter Pin"
+  pin_ser5_inv:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Serial5 Inverter Pin"
+  pin_ser6_inv:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Serial6 Inverter Pin"
+  pin_ser7_inv:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Serial7 Inverter Pin"
+  pin_i2c0_sda:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "I2C0 SDA Pin"
+  pin_i2c1_sda:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "I2C1 SDA Pin"
+  pin_i2c2_sda:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "I2C2 SDA Pin"
+  pin_i2c3_sda:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "I2C3 SDA Pin"
+  pin_i2c0_scl:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "I2C0 SCL Pin"
+  pin_i2c1_scl:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "I2C1 SCL Pin"
+  pin_i2c2_scl:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "I2C2 SCL Pin"
+  pin_i2c3_scl:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "I2C3 SCL Pin"
+  pin_spi0_miso:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "SPI0 MISO Pin"
+  pin_spi1_miso:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "SPI1 MISO Pin"
+  pin_spi2_miso:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "SPI2 MISO Pin"
+  pin_spi3_miso:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "SPI3 MISO Pin"
+  pin_spi0_mosi:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "SPI0 MOSI Pin"
+  pin_spi1_mosi:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "SPI1 MOSI Pin"
+  pin_spi2_mosi:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "SPI2 MOSI Pin"
+  pin_spi3_mosi:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "SPI3 MOSI Pin"
+  pin_spi0_sclk:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "SPI0 SCLK Pin"
+  pin_spi1_sclk:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "SPI1 SCLK Pin"
+  pin_spi2_sclk:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "SPI2 SCLK Pin"
+  pin_spi3_sclk:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "SPI3 SCLK Pin"
+  pin_out0:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Output0 Pin"
+  pin_out1:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Output1 Pin"
+  pin_out2:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Output2 Pin"
+  pin_out3:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Output3 Pin"
+  pin_out4:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Output4 Pin"
+  pin_out5:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Output5 Pin"
+  pin_out6:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Output6 Pin"
+  pin_out7:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Output7 Pin"
+  pin_out8:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Output8 Pin"
+  pin_out9:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Output9 Pin"
+  pin_out10:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Output10 Pin"
+  pin_out11:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Output11 Pin"
+  pin_out12:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Output12 Pin"
+  pin_out13:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Output13 Pin"
+  pin_out14:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Output14 Pin"
+  pin_out15:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Output15 Pin"
+  pin_bbx_cs:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "SDCard SPI CS Pin"
+  pin_bat_i:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Battery ADC Current Sense Pin"
+  pin_bat_v:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Battery ADC Voltage Sense Pin"
+  pin_imu_cs:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "IMU SPI Chip Select Pin"
+  pin_imu_int:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "IMU Interrupt Pin"
+  pin_led:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "LED Pin"
+  pin_mmc_dat:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "SDCard MMC DAT Pin"
+  pin_mmc_clk:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "SDCard MMC CLK Pin"
+  pin_mmc_cmd:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "SDCard MMC CMD Pin"
+  pin_rcl_ppm:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Radio Receiver PPM Pin (need to set rcl_gizmo=PPM)"
+  ahr_gizmo:
+    default: MAHONY
+    datatype: int32_t
+    type: 'e'
+    options:
+      - MAHONY
+      - MAHONY_BF
+      - MADGWICK
+      - VQF
+    comment: "AHRS Algorithm"
+
+# BAR - Barometer
+  bar_gizmo:
+    default: NONE
+    datatype: int32_t
+    type: 'e'
+    options:
+      - NONE
+      - BMP280
+      - BMP388
+      - BMP390
+      - MS5611
+      - HP203B
+      - BMP580
+      - DPS310
+    comment: "Barometer Sensor Type"
+  bar_i2c_bus:
+    default: -1
+    datatype: int32_t
+    type: 'i'
+    comment: "Barometer I2C Bus"
+  bar_i2c_adr:
+    default: 0
+    datatype: int32_t
+    type: 'i'
+    comment: "Barometer I2C Address (decimal number only, set to 0 for automatic)"
+  bar_rate:
+    default: 100
+    datatype: float
+    type: 'f'
+    comment: "Barometer sample rate in [Hz]"
+
+# BAT - Battery Monitor
+  bat_gizmo:
+    default: NONE
+    datatype: int32_t
+    type: 'e'
+    options:
+      - NONE
+      - ADC
+      - INA226
+      - INA228
+    comment: "Power Sensor Type"
+  bat_i2c_bus:
+    default: -1
+    datatype: int32_t
+    type: 'i'
+    comment: "Power Sensor I2C Bus"
+  bat_i2c_adr:
+    default: 0
+    datatype: int32_t
+    type: 'i'
+    comment: "Power Sensor I2C Address (decimal number only, set to 0 for automatic)"
+
+# BBX - Black Box Data Logger
+  bbx_gizmo:
+    default: NONE
+    datatype: int32_t
+    type: 'e'
+    options:
+      - NONE
+      - SDSPI
+      - SDMMC
+      - OPENLOG
+    comment: "Black Box Logger Type"
+  bbx_spi_bus:
+    default: -1
+    datatype: int32_t
+    type: 'i'
+    comment: "Black Box SPI Bus"
+
+# GPS
+  gps_gizmo:
+    default: NONE
+    datatype: int32_t
+    type: 'e'
+    options:
+      - NONE
+      - UBLOX
+    comment: "GPS Sensor Type"
+  gps_ser_bus:
+    default: -1
+    datatype: int32_t
+    type: 'i'
+    comment: "GPS Serial Bus"
+  gps_baud:
+    default: 0
+    datatype: int32_t
+    type: 'i'
+    comment: "Baud Rate (0=auto baud)"
+
+# IMU - Inertial Measurement Unit (acc/gyro)
+  imu_gizmo:
+    default: NONE
+    datatype: int32_t
+    type: 'e'
+    options:
+      - NONE
+      - BMI270
+      - MPU6000
+      - MPU6050
+      - MPU6500
+      - MPU9150
+      - MPU9250
+      - ICM45686
+      - ICM42688
+      - ICM42688P
+      - AUTO
+      - LSM6DSV
+      - LSM6DSO
+      - LSM6DSV16B
+    comment: "Gyro/Acc Sensor Type"
+  imu_spi_bus:
+    default: -1
+    datatype: int32_t
+    type: 'i'
+    comment: "Gyro/Acc Sensor SPI Bus"
+  imu_i2c_bus:
+    default: -1
+    datatype: int32_t
+    type: 'i'
+    comment: "Gyro/Acc Sensor I2C Bus"
+  imu_i2c_adr:
+    default: 0
+    datatype: int32_t
+    type: 'i'
+    comment: "Gyro/Acc Sensor I2C Address (decimal number only, set to 0 for automatic)"
+  imu_align:
+    default: CW0
+    datatype: int32_t
+    type: 'e'
+    options:
+      - CW0
+      - CW90
+      - CW180
+      - CW270
+      - CW0FLIP
+      - CW90FLIP
+      - CW180FLIP
+      - CW270FLIP
+    comment: "Gyro/Acc Sensor Alignment"
+  imu_rate:
+    default: 1000
+    datatype: float
+    type: 'f'
+    comment: "Gyro/Acc sample rate in [Hz]. NOTE: not all IMU drivers support all rates"
+  imu_acc_lp:
+    default: 70
+    datatype: float
+    type: 'f'
+    comment: "Accelerometer Low Pass Filter cutoff frequency in [Hz]"
+  imu_gyr_lp:
+    default: 60
+    datatype: float
+    type: 'f'
+    comment: "Gyro Low Pass Filter cutoff frequency in [Hz] "
+
+# LED
+  led_gizmo:
+    default: NONE
+    datatype: int32_t
+    type: 'e'
+    options:
+      - NONE
+      - HIGH_IS_ON
+      - LOW_IS_ON
+      - RGB
+    comment: "LED Type"
+
+# MAG - Magnetometer
+  mag_gizmo:
+    default: NONE
+    datatype: int32_t
+    type: 'e'
+    options:
+      - NONE
+      - QMC5883
+      - QMC6309
+      - RM3100
+      - QMC5883L
+      - QMC5883P
+      - MMC5603
+      - BMM150
+    comment: "Magnetometer Sensor Type"
+  mag_i2c_bus:
+    default: -1
+    datatype: int32_t
+    type: 'i'
+    comment: "Magnetometer I2C Bus"
+  mag_i2c_adr:
+    default: 0
+    datatype: int32_t
+    type: 'i'
+    comment: "Magnetometer I2C Address (decimal number only, set to 0 for automatic)"
+  mag_lp:
+    default: 1e10
+    datatype: float
+    type: 'f'
+    comment: "Magnetometer Gyro Low Pass Filter cutoff frequency in [Hz]. Set to 1e10Hz for no filtering"
+
+# RCL - Remote Control Link
+  rcl_gizmo:
+    default: NONE
+    datatype: int32_t
+    type: 'e'
+    options:
+      - NONE
+      - MAVLINK
+      - CRSF
+      - SBUS
+      - SBUS_NOT_INV
+      - DSM
+      - PPM
+      - IBUS
+    comment: "Radio Receiver Type"
+  rcl_ser_bus:
+    default: -1
+    datatype: int32_t
+    type: 'i'
+    comment: "Radio Receiver Serial Bus"
+  rcl_baud:
+    default: 0
+    datatype: int32_t
+    type: 'i'
+    comment: "Radio Receiver Baud Rate. Set to 0 for automatic."
+  rcl_num_ch:
+    default: 8
+    datatype: int32_t
+    type: 'i'
+    comment: "Radio Receiver Nunber of Channels. Max 20"
+  rcl_deadband:
+    default: 0
+    datatype: int32_t
+    type: 'i'
+    comment: "Radio Receiver Stick Deadband"
+
+# RDR - Radar
+  rdr_gizmo:
+    default: NONE
+    datatype: int32_t
+    type: 'e'
+    options:
+      - NONE
+      - LD2411S
+      - LD2413
+      - USD1
+      - SR04
+      - DTS6012M
+      - VL53L3CX
+    comment: "Radar/Sonar Sensor Type"
+  rdr_ser_bus:
+    default: -1
+    datatype: int32_t
+    type: 'i'
+    comment: "Radar/Sonar Serial Bus"
+  rdr_baud:
+    default: 0
+    datatype: int32_t
+    type: 'i'
+    comment: "Radar/Sonar Baud Rate. Set to 0 for automatic."
+    
+# v2.0.1 additions 
+  pin_rdr_trig:
+    since: v2.0.1
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Radar/Sonar Trigger Pin"
+  pin_rdr_echo:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Radar/Sonar Echo Pin"
+  imu_bus_type:
+    default: SPI
+    datatype: int32_t
+    type: 'e'
+    options:
+      - SPI
+      - I2C
+    comment: "Gyro/Acc Bus Type"
+
+# v2.1.1 additions 
+  mag_align:
+    since: v2.1.1
+    default: CW0
+    datatype: int32_t
+    type: 'e' 
+    options:
+      - CW0
+      - CW90
+      - CW180
+      - CW270
+      - CW0FLIP
+      - CW90FLIP
+      - CW180FLIP
+      - CW270FLIP
+    comment: "Magnetometer Alignment"
+
+# v2.1.3 additions 
+  ofl_gizmo:
+    since: v2.1.3
+    default: NONE
+    datatype: int32_t
+    type: 'e'
+    options:
+      - NONE
+      - PMW3901
+      - PMW3901U
+    comment: "Optical Flow Sensor Type"
+  ofl_spi_bus:
+    default: -1
+    datatype: int32_t
+    type: 'i'
+    comment: "Optical Flow SPI Bus"
+  pin_ofl_cs:
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Optical Flow SPI CS Pin"
+  ofl_ser_bus:
+    default: -1
+    datatype: int32_t
+    type: 'i'
+    comment: "Optical Flow Serial Bus"
+  ofl_baud:
+    default: 0
+    datatype: int32_t
+    type: 'i'
+    comment: "Optical Flow Baud Rate. 0=auto"
+  rdr_i2c_bus:
+    default: -1
+    datatype: int32_t
+    type: 'i'
+    comment: "Optical Flow I2C Bus"
+  rdr_i2c_adr:
+    default: 0
+    datatype: int32_t
+    type: 'i'
+    comment: "Optical Flow I2C Address (decimal number only, set to 0 for automatic)"
+  ofl_align:
+    default: NE
+    datatype: int32_t
+    type: 'e'
+    options:
+      - NE
+      - NW
+      - ES
+      - EN
+      - SW
+      - SE
+      - WN
+      - WS
+    comment: "Optical Flow XY-Axis Orientation. Example: ES means positive x-axis points East (right) and positive y-axis points South (back)"
+    
+# v2.1.4 additions 
+  ofl_cal_rad:
+    since: v2.1.4
+    default: 0
+    datatype: float
+    type: 'f'
+    comment: "Optical Flow Manual Calibration Factor in [Radians/Pixels], leave at 0 to use gizmo defined calibration"
+    
+# v2.2.0 additions 
+  pin_imu_clkin:
+    since: v2.2.0
+    default: -1
+    datatype: int32_t
+    type: 'p'
+    comment: "Gyro/Acc CLKIN Pin. Only for ICM-42866-P. Only tested for RP2XXX targets."
+
+# v2.3.0 additions 
+  bbx_log_imu:
+    since: v2.3.0
+    default: 100
+    datatype: int32_t
+    type: 'i'
+    comment: "Max log interval in [Hz] for IMU"
+  bbx_log_out:
+    default: 100
+    datatype: int32_t
+    type: 'i'
+    comment: "Max log interval in [Hz] for OUT"
+  bbx_log_ahr:
+    default: 100
+    datatype: int32_t
+    type: 'i'
+    comment: "Max log interval in [Hz] for AHR"
+  bbx_log_rcl:
+    default: 100
+    datatype: int32_t
+    type: 'i'
+    comment: "Max log interval in [Hz] for RCL"
+
+# v2.3.2 additions 
+  bbx_ser_bus:
+    since: v2.3.2
+    default: -1
+    datatype: int32_t
+    type: 'i'
+    comment: "Black Box Logger Serial Bus"
+  bbx_baud:
+    default: 0
+    datatype: int32_t
+    type: 'i'
+    comment: "Black Box Logger Baud Rate (0=auto)"
+    
+# v2.3.3 additions 
+  rcl_rol_sens:
+    since: v2.3.3
+    default: 0.1
+    datatype: float
+    type: 'f'
+    comment: "Roll Stick Center Sensitivity: 0.0 (very curvy) to 1.0 (straight line)"
+  rcl_pit_sens:
+    default: 0.1
+    datatype: float
+    type: 'f'
+    comment: "Pitch Stick Center Sensitivity: 0.0 (very curvy) to 1.0 (straight line)"
+  rcl_yaw_sens:
+    default: 0.1
+    datatype: float
+    type: 'f'
+    comment: "Yaw Stick Center Sensitivity: 0.0 (very curvy) to 1.0 (straight line)"
+  rcl_vsp_sens:
+    default: 0.1
+    datatype: float
+    type: 'f'
+    comment: "Vertical Speed Stick Center Sensitivity: 0.0 (very curvy) to 1.0 (straight line)"
+  rcl_rol_expo:
+    default: 0.0
+    datatype: float
+    type: 'f'
+    comment: "Roll Stick Expo: 0.0 (smooth transition from center sensitity to max sensitity) to 1.0 (center sensitivity until approx 50% deflection)"
+  rcl_pit_expo:
+    default: 0.0
+    datatype: float
+    type: 'f'
+    comment: "Pitch Stick Expo: 0.0 (smooth transition from center sensitity to max sensitity) to 1.0 (center sensitivity until approx 50% deflection)"
+  rcl_yaw_expo:
+    default: 0.0
+    datatype: float
+    type: 'f'
+    comment: "Yaw Stick Expo: 0.0 (smooth transition from center sensitity to max sensitity) to 1.0 (center sensitivity until approx 50% deflection)"
+  rcl_vsp_expo:
+    default: 0.0
+    datatype: float
+    type: 'f'
+    comment: "Vertical Speed Stick Expo: 0.0 (smooth transition from center sensitity to max sensitity) to 1.0 (center sensitivity until approx 50% deflection)"
+
+# v2.4.0 additions 
+  rcl_flt0:
+    since: v2.4.0
+    default: CUSTOM0
+    datatype: uint32_t
+    type: 'e'
+    enum: FlightMode
+    comment: "Flight Mode 0" 
+  rcl_flt1:
+    default: CUSTOM0
+    datatype: uint32_t
+    type: 'e'
+    enum: FlightMode
+    comment: "Flight Mode 1"
+  rcl_flt2:
+    default: CUSTOM0
+    datatype: uint32_t
+    type: 'e'
+    enum: FlightMode
+    comment: "Flight Mode 2"
+  rcl_flt3:
+    default: CUSTOM0
+    datatype: uint32_t
+    type: 'e'
+    enum: FlightMode
+    comment: "Flight Mode 3"
+  rcl_flt4:
+    default: CUSTOM0
+    datatype: uint32_t
+    type: 'e'
+    enum: FlightMode
+    comment: "Flight Mode 4"
+  rcl_flt5:
+    default: CUSTOM0
+    datatype: uint32_t
+    type: 'e'
+    enum: FlightMode
+    comment: "Flight Mode 5"
+
+  pid_gizmo:
+    default: BASIC
+    datatype: int32_t
+    type: 'e'
+    options:
+      - BASIC
+      - EXPERIMENTAL
+    comment: "PID controller. IMPORTANT: Read module instructions before changing this parameter!!!"
+
+  pid_kp0:
+    default: -1
+    datatype: float
+    type: 'f'
+    comment: "Proportional PID Term"
+  pid_kp1:
+    default: -1
+    datatype: float
+    type: 'f'
+  pid_kp2:
+    default: -1
+    datatype: float
+    type: 'f'
+  pid_kp3:
+    default: -1
+    datatype: float
+    type: 'f'
+
+  pid_ki0:
+    default: -1
+    datatype: float
+    type: 'f'
+    comment: "Integral PID Term"
+  pid_ki1:
+    default: -1
+    datatype: float
+    type: 'f'
+  pid_ki2:
+    default: -1
+    datatype: float
+    type: 'f'
+  pid_ki3:
+    default: -1
+    datatype: float
+    type: 'f'
+
+  pid_kd0:
+    default: -1
+    datatype: float
+    type: 'f'
+    comment: "Derivative/Damping PID Term"
+  pid_kd1:
+    default: -1
+    datatype: float
+    type: 'f'
+  pid_kd2:
+    default: -1
+    datatype: float
+    type: 'f'
+  pid_kd3:
+    default: -1
+    datatype: float
+    type: 'f'
+
+  pid_ka0:
+    default: -1
+    datatype: float
+    type: 'f'
+    comment: "Additional-A PID Term"
+  pid_ka1:
+    default: -1
+    datatype: float
+    type: 'f'
+  pid_ka2:
+    default: -1
+    datatype: float
+    type: 'f'
+  pid_ka3:
+    default: -1
+    datatype: float
+    type: 'f'
+
+  pid_kb0:
+    default: -1
+    datatype: float
+    type: 'f'
+    comment: "Additional-B PID Term"
+  pid_kb1:
+    default: -1
+    datatype: float
+    type: 'f'
+  pid_kb2:
+    default: -1
+    datatype: float
+    type: 'f'
+  pid_kb3:
+    default: -1
+    datatype: float
+    type: 'f'
+
+  pid_filt0_type:
+    default: NONE
+    datatype: uint32_t
+    type: 'e'
+    enum: MF_FilterType
+    comment: "Filter Type"
+  pid_filt1_type:
+    default: NONE
+    datatype: uint32_t
+    type: 'e'
+    enum: MF_FilterType
+  pid_filt2_type:
+    default: NONE
+    datatype: uint32_t
+    type: 'e'
+    enum: MF_FilterType
+  pid_filt3_type:
+    default: NONE
+    datatype: uint32_t
+    type: 'e'
+    enum: MF_FilterType
+
+  pid_filt0_freq:
+    default: -1
+    datatype: float
+    type: 'f'
+    comment: "Filter Frequency (or filter parameter 1 for non-frequency filters)"
+  pid_filt1_freq:
+    default: -1
+    datatype: float
+    type: 'f'
+  pid_filt2_freq:
+    default: -1
+    datatype: float
+    type: 'f'
+  pid_filt3_freq:
+    default: -1
+    datatype: float
+    type: 'f'
+
+  pid_filt0_q:
+    default: -1
+    datatype: float
+    type: 'f'
+    comment: "Filter Q (or filter parameter 2 for non-Q filters)"
+  pid_filt1_q:
+    default: -1
+    datatype: float
+    type: 'f'
+  pid_filt2_q:
+    default: -1
+    datatype: float
+    type: 'f'
+  pid_filt3_q:
+    default: -1
+    datatype: float
+    type: 'f'
+
+  pid_rol_angl_lim:
+    default: -1
+    datatype: float
+    type: 'f'
+    comment: "Roll angle limit in angle flightmode [deg]"
+  pid_pit_angl_lim:
+    default: -1
+    datatype: float
+    type: 'f'
+    comment: "Pitch angle limit in angle flightmode [deg]"
+  pid_rol_rate_lim:
+    default: -1
+    datatype: float
+    type: 'f'
+    comment: "Roll rate limit [deg/s]"
+  pid_pit_rate_lim:
+    default: -1
+    datatype: float
+    type: 'f'
+    comment: "Pitch rate limit [deg/s]"
+  pid_yaw_rate_lim:
+    default: -1
+    datatype: float
+    type: 'f'
+    comment: "Yaw rate limit [deg/s]"
+  pid_i_limit:
+    default: -1
+    datatype: float
+    type: 'f'
+    comment: "I-Term limit. Usually in percent of output, check pid_gizmo documentation"
+  pid_angl_mult:
+    default: -1
+    datatype: float
+    type: 'f'
+    comment: "Angle to rate multiplier"
+
+# v2.4.2 additions 
+  bbx_log_pid:
+    since: v2.4.2
+    default: 100
+    datatype: int32_t
+    type: 'i'
+    comment: "Max log interval in [Hz] for PID"
+
+# v2.4.3 additions 
+  imu_cal_asx:
+    default: 1
+    datatype: float
+    type: 'f'
+    comment: "Accel x scale calibration"
+    since: v2.4.3
+  imu_cal_asy:
+    default: 1
+    datatype: float
+    type: 'f'
+    comment: "Accel y scale calibration"
+  imu_cal_asz:
+    default: 1
+    datatype: float
+    type: 'f'
+    comment: "Accel z scale calibration"
+
+# Documentation
+pageheader: |
+  # madflight v%VERSION% Configuration Parameters
+
+  Parameters are saved to EEPROM (i.e. flash). They can be modified with:
+  
+   - `madflight_board` string in board file: `#define MF_BOARD "brd/board_name.h"`
+   - `madflight_config` string defined in main.cpp
+   - CLI Commands: `set` `defaults` `save`
+   - Mavlink via Mission Planner or QGroundControl
+
+   Note: most parameters changes require `save` to become active. Calibration, alignment, and PID value changes are immediately applied and can be tested without `save`.
+
+  ### Parameter Loading Logic
+
+    - Step 1: Load defaults as listed on this page
+    - Step 2: Overwrite with eeprom (eeprom could have less parameters than defaults)
+    - Step 3: Overwrite with `madflight_board` and then `madflight_config` (if not already applied to eeprom)
+
+module:
+  ahr:
+    title: Attitude and Heading Reference System (AHRS)
+  alt:
+    title: Altitude Estimators
+  bar:
+    title: Barometer Sensors
+  bat:
+    title: Battery Sensors (current, voltage, power, capacity)
+  bbx:
+    title: Blackbox Logging
+    comment: |
+      `#define MF_BINLOG_I16_SCALED` This define will use scaled 2 byte integers in the binlogs to create smaller logs, otherwise use 4 byte floats. Most visualisation software does not support scaled integers, and will show unscaled values. 
+  brd:
+    title: Board Definition
+  cfg:
+    title: Configuration from EEPROM
+  cli:
+    title: Command Line Interface
+  gps:
+    title: Global Positioning System
+  hal:
+    title: Hardware Abstraction Layer
+  imu:
+    title: Inertial Measurement Unit Sensors
+  led:
+    title: Light Emmitting Diode
+  lua:
+    title: Lua Scripting
+  mag:
+    title: Magnetometer Sensors
+  nav:
+    title: Waypoint Navigation
+  ofl:
+    title: Optical Flow Sensors
+  out:
+    title: Output Drivers (motors, servos, etc.)
+  pid:
+    title: Proportional Integral Derivative Controller
+    comment: |
+      This is the brain of the flight controller. 
+      
+      **!!! Parameter changes can lead unpleasant surprises, you have been warned !!!**
+
+
+
+      ### Selecting a different controller
+
+      Use following procedure to change the selected `pid_gizmo` controller, to ensure the defaults of the new controller are applied.
+
+      ```
+      defaults pid              # this resets the pid values
+      set pid_gizmo NEW_GIZMO   # select the new PID controller
+      save                      # save parameters to EEPROM and reboot
+
+      ...                       # wait for reboot
+
+      dump pid                  # check that you now have default values for NEW_GIZMO PID controller
+      set pid_xxx value         # change parameters as desired
+      ```
+
+      Note: If a `pid_xxx` parameter is -1 then the default value for the selected `pid_gizmo` is used.
+
+
+      ### pid_gizmo BASIC
+
+      This controller is a very basic PID rate controller. When in Angle Mode the angle error is converted to a desired rate which the controller tries to keep.
+
+      Betaflight friends will notice that the default MF parameters are identical to the BF defaults. Yes, this is by design, so your BF PID setup should work with this controller. But this controller lacks all the fancy stuff BF offers.
+
+      Supported FlightModes: RATE, ANGLE
+
+      #### BASIC Controller Parameters and Default Values
+
+      ```
+      == General ==
+      pid_i_limit       10  Integrator saturation level in % of output
+      pid_angl_mult      5  Multiplicator to convert Angle Error to Rate Error
+
+      == Roll ==
+      pid_kp0            45  Roll Kp - same as BF default
+      pid_ki0            80  Roll Ki - same as BF default
+      pid_kd0            30  Roll Kd - same as BF default
+      pid_rol_rate_lim  300  Roll rate limit in deg/sec for rate mode - BF default is 600
+      pid_rol_angl_lim   30  Roll angle limit in deg for angle mode - DO NOT INCREASE OVER 70 OR YOU WILL CRASH DUE TO GIMBAL-LOCKS
+
+      == Pitch == (default -1 means use Roll value) 
+      pid_kp1            -1  Pitch Kp - BF default is 47
+      pid_ki1            -1  Pitch Ki - BF default is 84
+      pid_kd1            -1  Pitch Kd - BF default is 34
+      pid_pit_rate_lim   -1  Pitch rate limit in deg/sec for rate mode - BF default is 600
+      pid_pit_angl_lim   -1  Pitch angle limit in deg for angle mode - DO NOT INCREASE OVER 70 OR YOU WILL CRASH DUE TO GIMBAL-LOCKS
+
+      == Yaw ==
+      pid_kp2            45  Yaw Kp - same as BF default
+      pid_ki2            80  Yaw Ki - same as BF default
+      pid_kd2             0  Yaw Kd - same as BF default
+      pid_yaw_rate_lim  160  Yaw rate limit in deg/sec for rate+angle modes 
+
+      == D-Term Filter ==
+      pid_filt0_type    PT1  D-Term filter type
+      pid_filt0_freq     30  D-Term filter cutoff frequency [Hz]
+      ```
+
+      ### pid_gizmo EXPERIMENTAL
+
+      As the name implies, this is a work in progress experimental PID controller for madflight.
+      
+      Limited flight testing has been done, so be prepared for surprises and hands-on trial-and-error work to improve this controller.
+
+      Supported FlightModes: RATE, ANGLE, COPTER_ALTHOLD
+
+      This controller is an extended version of the BASIC controller:
+
+       - ANGLE: Added no drift yaw control when mag is present
+       - COPTER_ALTHOLD: Copter Altitutde Hold Mode (start this mode from hover in ANGLE mode, not on ground)
+
+       See file pid/GizmoPidEXPERIMENTAL.cpp for the config parameters of this controller.
+
+  pin:
+    title: GPIO Pin Mapping
+  rcl:
+    title: Remote Control Radio Link
+  rdr:
+    title: Radar, Lidar, and Ultrasonic Distance Sensors
+  tbx:
+    title: Toolbox (common functions)
+  veh:
+    title: Vehicle State
