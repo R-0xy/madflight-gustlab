@@ -1,7 +1,11 @@
 .pio
 .vscode
 .private
+.DS_Store
 platformio_custom.ini
 src/main*.cpp
 src/main*.h
 src/madflight_config.h
+benchmarks/results/run_benchmarks
+benchmarks/results/*.o
+改进方向.md

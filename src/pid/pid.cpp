@@ -25,6 +25,7 @@ SOFTWARE.
 #include "pid.h"
 #include "PidGizmoEXPERIMENTAL.h"
 #include "PidGizmoBASIC.h"
+#include "PidGizmoADRC.h"
 #include "../tbx/MF_printf.h"
 
 void Pid::setup() {
@@ -36,6 +37,9 @@ void Pid::setup() {
             break;
         case Cfg::pid_gizmo_enum::mf_EXPERIMENTAL:
             gizmo = new PidGizmoEXPERIMENTAL();
+            break;
+        case Cfg::pid_gizmo_enum::mf_ADRC:
+            gizmo = new PidGizmoADRC();
             break;
     }
     if(!gizmo) {

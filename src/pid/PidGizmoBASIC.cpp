@@ -165,16 +165,17 @@ void PidGizmoBASIC::controller() {
   for(int axis = 0; axis < 4; axis++) {
     switch(mode[axis]) { 
       case Mode::RCL_RATE: {
-        //control roll/pitch/yaw axis by rate setpoint
-        float rate_setpoint = stick[axis] * param[axis].rate_limit;
+        //control roll/pitch/yaw axis by rate setpoint (+ optional bounded bench step)
+        float rate_setpoint = stick[axis] * param[axis].rate_limit + pid.get_bench_step(axis, 80.0f);
         state[axis].setpoint = rate_setpoint;
         state[axis].actual = gyro[axis];
         control_axis(axis);
         break;
       }
       case Mode::RCL_ANGLE: {
-        //control  roll/pitch axis by angle setpoint
-        float angle_setpoint = stick[axis] * param[axis].angle_limit;
+        //control roll/pitch axis by angle setpoint (+ optional bounded bench step)
+        float angle_setpoint = stick[axis] * param[axis].angle_limit + pid.get_bench_step(axis, 20.0f);
+        angle_setpoint = constrain(angle_setpoint, -param[axis].angle_limit, param[axis].angle_limit);
         float angle_error = angle_setpoint - ahrs_angle[axis];
         float rate_setpoint = param_angl_mult * angle_error;
         state[axis].setpoint = rate_setpoint;

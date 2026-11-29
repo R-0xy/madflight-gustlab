@@ -445,8 +445,9 @@ bool Cli::update_MODE_CLI() {
     //---------------------------
     if(cmd_process_char(c)) rv = true;
   }
-  //handle output for pxxx commands
+  //handle output for pxxx commands and WebGCS structured telemetry
   cli_print_loop();
+  cli_webgcs_loop();
 
   return rv;
 }
@@ -549,6 +550,10 @@ void Cli::help() {
   "diff <filter>       List parameter changes from default\n"
   "defaults <filter>   Reset parameters to defaults\n"
   "save                Save parameters and reboot\n"
+  "-- WEB GCS & BENCH --\n"
+  "webgcs [hz|off]     Stream @GCS JSON telemetry (1..100 Hz, default 50)\n"
+  "pidmode <mode>      Hot-switch BASIC / ADRC / EXPERIMENTAL (disarmed only)\n"
+  "step <ax> <a> <ms>  Bounded bench step excitation (roll|pitch|yaw|off)\n"
   "-- CALIBRATE --\n"
   "calinfo             Sensor info\n"
   "calimu              Calibrate IMU (quick)\n"
@@ -617,16 +622,19 @@ void Cli::processCmd() {
   String cmd = getCmdPart(pos);
   String arg1 = getCmdPart(pos);
   String arg2 = getCmdPart(pos);
+  String arg3 = getCmdPart(pos);
   cmd.toLowerCase();
   cmd.trim();
   cmdline = ""; //clear command line
 
-  this->executeCmd(cmd, arg1, arg2);
-  MF_printf( "> ");
+  this->executeCmd(cmd, arg1, arg2, arg3);
+  if(webgcs_interval_us == 0) {
+    MF_printf( "> ");
+  }
   Serial.flush();  
 }
 
-void Cli::executeCmd(String cmd, String arg1, String arg2) {
+void Cli::executeCmd(String cmd, String arg1, String arg2, String arg3) {
   //hack: remove 0xff char on RP2350 after calxxx commands
   if(cmd != "" && cmd[0] == 0xff) {
     cmd = cmd.substring(1);
@@ -655,6 +663,7 @@ void Cli::executeCmd(String cmd, String arg1, String arg2) {
 
   if (cmd == "help" || cmd == "?") {
     cli_print_all(false);
+    webgcs_interval_us = 0;
     help();
   }else if (cmd == "i2c") {
     cli_print_all(false);
@@ -664,6 +673,55 @@ void Cli::executeCmd(String cmd, String arg1, String arg2) {
     hal_reboot();
   }else if (cmd == "q" || cmd == "poff") {
     cli_print_all(false);
+    webgcs_interval_us = 0;
+    pid.clear_bench_step();
+  }else if (cmd == "webgcs" || cmd == "telem") {
+    cli_print_all(false);
+    arg1.toLowerCase();
+    if(arg1 == "off" || arg1 == "0") {
+      webgcs_interval_us = 0;
+      MF_printf("WEBGCS: telemetry stopped\n");
+    }else{
+      int hz = (arg1 == "") ? 50 : arg1.toInt();
+      if(hz < 1) hz = 1;
+      if(hz > 100) hz = 100;
+      webgcs_interval_us = 1000000UL / (uint32_t)hz;
+      webgcs_last_ts = micros();
+      MF_printf("WEBGCS: streaming @GCS JSON at %d Hz\n", hz);
+    }
+  }else if (cmd == "pidmode") {
+    if(out.armed()) {
+      MF_printf("PIDMODE: SAFETY REFUSED while armed - disarm first!\n");
+    }else{
+      arg1.toUpperCase();
+      if(arg1 == "BASIC" || arg1 == "ADRC" || arg1 == "EXPERIMENTAL") {
+        cfg.cli_set_param("pid_gizmo", arg1);
+        pid.setup();
+      }else{
+        MF_printf("PIDMODE: active=%s (options: BASIC, ADRC, EXPERIMENTAL)\n", pid.gizmo ? pid.gizmo->name() : "NONE");
+      }
+    }
+  }else if (cmd == "step") {
+    arg1.toLowerCase();
+    if(arg1 == "" || arg1 == "off" || arg1 == "stop") {
+      pid.clear_bench_step();
+      MF_printf("STEP: cleared\n");
+    }else{
+      int axis = -1;
+      if(arg1 == "roll" || arg1 == "0") axis = 0;
+      else if(arg1 == "pitch" || arg1 == "1") axis = 1;
+      else if(arg1 == "yaw" || arg1 == "2") axis = 2;
+      if(axis < 0) {
+        MF_printf("STEP: usage 'step <roll|pitch|yaw|off> <amp> <ms>'\n");
+      }else{
+        float amp = (arg2 == "") ? 10.0f : arg2.toFloat();
+        int dur_ms = (arg3 == "") ? 1000 : arg3.toInt();
+        if(dur_ms < 100) dur_ms = 100;
+        if(dur_ms > 3000) dur_ms = 3000;
+        pid.set_bench_step(axis, amp, (uint32_t)dur_ms);
+        MF_printf("STEP: axis=%d amp=%+.1f dur=%dms\n", axis, amp, dur_ms);
+      }
+    }
   }else if (cmd == "pall") {
     cli_print_all(true);
   }else if (cmd == "bbstart") {
@@ -1154,6 +1212,46 @@ void Cli::cli_print_loop() {
     if (cli_print_need_newline) MF_printf("\n");
     imu.stat_runtime_max = 0; //reset maximum runtime
   }
+}
+
+void Cli::cli_webgcs_loop() {
+  if(webgcs_interval_us == 0) return;
+  uint32_t now = micros();
+  if((uint32_t)(now - webgcs_last_ts) >= webgcs_interval_us) {
+    webgcs_last_ts = now;
+    cli_webgcs_print_frame();
+  }
+}
+
+void Cli::cli_webgcs_print_frame() {
+  PidState ps;
+  if(!pid.topic.pull_latest(&ps)) {
+    ps = *(PidState*)&pid;
+  }
+  const char* ctl_name = pid.gizmo ? pid.gizmo->name() : "NONE";
+  const char* fm_name  = veh.flightmode_name();
+  float z2_r = (strcmp(ctl_name, "ADRC") == 0) ? ps.roll.b  : 0.0f;
+  float z2_p = (strcmp(ctl_name, "ADRC") == 0) ? ps.pitch.b : 0.0f;
+  float z2_y = (strcmp(ctl_name, "ADRC") == 0) ? ps.yaw.b   : 0.0f;
+
+  MF_printf(
+    "@GCS {\"t\":%lu,\"rpy\":[%.2f,%.2f,%.2f],\"g\":[%.1f,%.1f,%.1f],"
+    "\"sp\":[%.1f,%.1f,%.1f],\"p\":[%.3f,%.3f,%.3f],\"i\":[%.3f,%.3f,%.3f],"
+    "\"d\":[%.3f,%.3f,%.3f],\"z2\":[%.1f,%.1f,%.1f],\"u\":[%.3f,%.3f,%.3f],"
+    "\"m\":[%.2f,%.2f,%.2f,%.2f],\"arm\":%d,\"fm\":\"%s\",\"ctl\":\"%s\",\"bat\":%.2f,\"stp\":%d}\n",
+    (unsigned long)millis(),
+    ahr.roll, ahr.pitch, ahr.yaw,
+    ahr.gx, ahr.gy, ahr.gz,
+    ps.roll.setpoint, ps.pitch.setpoint, ps.yaw.setpoint,
+    ps.roll.p, ps.pitch.p, ps.yaw.p,
+    ps.roll.i, ps.pitch.i, ps.yaw.i,
+    ps.roll.d, ps.pitch.d, ps.yaw.d,
+    z2_r, z2_p, z2_y,
+    ps.roll.sum, ps.pitch.sum, ps.yaw.sum,
+    out.get_output(0), out.get_output(1), out.get_output(2), out.get_output(3),
+    (int)out.mode(), fm_name, ctl_name, bat.v,
+    pid.bench_step_active() ? 1 : 0
+  );
 }
 
 void Cli::ps() {

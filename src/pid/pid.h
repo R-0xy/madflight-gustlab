@@ -82,6 +82,44 @@ class Pid : public PidState {
       return gizmo->set_flightmode(fm);
     }
 
+    // Safe bounded bench step-response excitation (auto-clears on timeout)
+    void set_bench_step(int axis, float amp, uint32_t duration_ms) {
+      if(axis < 0 || axis > 2 || duration_ms == 0) {
+        clear_bench_step();
+        return;
+      }
+      if(duration_ms > 3000) duration_ms = 3000;
+      if(amp > 80.0f) amp = 80.0f;
+      if(amp < -80.0f) amp = -80.0f;
+      _step_axis = axis;
+      _step_amp = amp;
+      _step_end_us = micros() + duration_ms * 1000UL;
+      _step_active = true;
+    }
+
+    void clear_bench_step() {
+      _step_active = false;
+      _step_axis = -1;
+      _step_amp = 0.0f;
+    }
+
+    bool bench_step_active() {
+      if(!_step_active) return false;
+      if((int32_t)(micros() - _step_end_us) >= 0) {
+        clear_bench_step();
+        return false;
+      }
+      return true;
+    }
+
+    float get_bench_step(int axis, float max_abs) {
+      if(!bench_step_active() || axis != _step_axis) return 0.0f;
+      float v = _step_amp;
+      if(v > max_abs) v = max_abs;
+      if(v < -max_abs) v = -max_abs;
+      return v;
+    }
+
     void controller() {
       if(!gizmo) return;
       runtimeTrace.start();
@@ -93,6 +131,10 @@ class Pid : public PidState {
 
   private:
     RuntimeTrace runtimeTrace = RuntimeTrace("PID");
+    volatile bool _step_active = false;
+    volatile int _step_axis = -1;
+    volatile float _step_amp = 0.0f;
+    volatile uint32_t _step_end_us = 0;
 };
 
 extern Pid pid;

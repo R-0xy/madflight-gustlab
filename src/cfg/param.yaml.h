@@ -27,7 +27,7 @@ namespace Cfg {
   enum class mag_align_enum : uint32_t { mf_CW0,mf_CW90,mf_CW180,mf_CW270,mf_CW0FLIP,mf_CW90FLIP,mf_CW180FLIP,mf_CW270FLIP };
   enum class ofl_gizmo_enum : uint32_t { mf_NONE,mf_PMW3901,mf_PMW3901U };
   enum class ofl_align_enum : uint32_t { mf_NE,mf_NW,mf_ES,mf_EN,mf_SW,mf_SE,mf_WN,mf_WS };
-  enum class pid_gizmo_enum : uint32_t { mf_BASIC,mf_EXPERIMENTAL };
+  enum class pid_gizmo_enum : uint32_t { mf_BASIC,mf_EXPERIMENTAL,mf_ADRC };
 
   //list of parameters
   struct param_list_t {
@@ -211,7 +211,7 @@ namespace Cfg {
     { "rcl_flt3", (float)FlightMode::mf_CUSTOM0, 'e', "mf_CUSTOM0,mf_CUSTOM1,mf_CUSTOM2,mf_CUSTOM3,mf_CUSTOM4,mf_CUSTOM5,mf_RATE,mf_ANGLE,mf_PLANE_MANUAL,mf_PLANE_ROLL,mf_PLANE_FBWA,mf_COPTER_ALTHOLD" },
     { "rcl_flt4", (float)FlightMode::mf_CUSTOM0, 'e', "mf_CUSTOM0,mf_CUSTOM1,mf_CUSTOM2,mf_CUSTOM3,mf_CUSTOM4,mf_CUSTOM5,mf_RATE,mf_ANGLE,mf_PLANE_MANUAL,mf_PLANE_ROLL,mf_PLANE_FBWA,mf_COPTER_ALTHOLD" },
     { "rcl_flt5", (float)FlightMode::mf_CUSTOM0, 'e', "mf_CUSTOM0,mf_CUSTOM1,mf_CUSTOM2,mf_CUSTOM3,mf_CUSTOM4,mf_CUSTOM5,mf_RATE,mf_ANGLE,mf_PLANE_MANUAL,mf_PLANE_ROLL,mf_PLANE_FBWA,mf_COPTER_ALTHOLD" },
-    { "pid_gizmo", (float)Cfg::pid_gizmo_enum::mf_BASIC, 'e', "mf_BASIC,mf_EXPERIMENTAL" },
+    { "pid_gizmo", (float)Cfg::pid_gizmo_enum::mf_BASIC, 'e', "mf_BASIC,mf_EXPERIMENTAL,mf_ADRC" },
     { "pid_kp0", (float)-1, 'f', "" },
     { "pid_kp1", (float)-1, 'f', "" },
     { "pid_kp2", (float)-1, 'f', "" },

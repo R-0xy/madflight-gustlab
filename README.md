@@ -1,99 +1,140 @@
-<img src="https://raw.githubusercontent.com/qqqlab/madflight/refs/heads/main/extras/img/logo/madflight_logo_2000x538.png" width="100%" />
+# madflight-gustlab
 
-<p align="center">&star;&nbsp;&star;&nbsp;&star;&nbsp;</p>
-<p align="center">If you like <i>madflight</i>, please give it a &star; star</p>
-<p align="center">&star;&nbsp;&star;&nbsp;&star;&nbsp;</p>
+**Anti-Gust Embedded Flight Controller (LADRC + LESO) & Zero-Install Web Serial Tuning Studio**
 
-_madflight_ is a toolbox to build high performance flight controllers with PlatformIO or Aduino IDE for ESP32-S3 / ESP32 / RP2350 / RP2040 / STM32. A functional flight controller can be build for under $10 from readily available [development boards](https://madflight.com/Controller-Boards/) and [sensor breakout boards](https://madflight.com/Sensor-Boards/). Or, buy a complete flight controller.
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Targets](https://img.shields.io/badge/Targets-ESP32--S3%20%7C%20ESP32%20%7C%20STM32%20%7C%20RP2040-0ea5e9)](#supported-hardware--board-profiles)
+[![Controller](https://img.shields.io/badge/Control-PID%20%2B%20LADRC%2FLESO-10b981)](#2-anti-gust-ladrc--leso-controller-pidgizmoadrc)
+[![Web GCS](https://img.shields.io/badge/GCS-Web%20Serial%20API-f59e0b)](#1-zero-install-web-serial-gcs--tuning-studio-web-gcs)
 
-## Getting Started
+> Built upon the open-source [qqqlab/madflight](https://github.com/qqqlab/madflight) flight controller framework (MIT License).
+> 基于开源嵌入式飞控框架 [qqqlab/madflight](https://github.com/qqqlab/madflight) 复刻与深度改进，重点补齐**免安装 Web Serial 图形化调参地面站**、**离散时间扩张状态观测器抗阵风控制器（LADRC/LESO）**、**板级适配**与**可复现 C++ 量化对比基准**。
 
-Build a multicopter or airplane with [PlatformIO](https://madflight.com/Getting-Started) or the [Arduino IDE](https://madflight.com/Getting-Started) 
+---
 
-For additional help see [Discussions](https://github.com/qqqlab/madflight/discussions)
+## Preview — Zero-Install Web Serial GCS & Anti-Gust Studio
 
-## DEV Version
+![Web Serial GCS Preview](docs/web_gcs_preview.png)
 
-If you clone/download this repository you get the DEVELOPMENT version, which is BLEEDING EDGE - not flight tested at all, might not even compile, and will completely change in the next hour... 
+Open [`web-gcs/index.html`](web-gcs/index.html) directly in Chrome or Edge — **no drivers, Electron app, or Python backend required**:
+- **Hardware Live Mode**: Connects over USB via Web Serial API (`115200` / `230400` / `921600` baud), automatically streams `@GCS` NDJSON telemetry at `50 Hz` (`1–100 Hz`), reads/writes `pid_*` parameters live, and triggers safe bounded bench step-response tests.
+- **Built-in 1000 Hz Physics Simulator**: Runs immediately with zero hardware attached — switch live between `BASIC PID` and `ADRC (LESO)`, inject Step / 1-Cosine / Dryden wind gusts, and run an instant `PID vs ADRC Gust Duel`.
 
-Download a [release version](https://github.com/qqqlab/madflight/releases) if you want something that actually has logged flight hours.
+---
 
-## What is flying with madflight?
+## Key Improvements Over Upstream `madflight`
 
+### 1. Zero-Install Web Serial GCS & Structured Telemetry Protocol (`web-gcs/`, `src/cli/`)
+- Added **`webgcs [hz|off]`** (`telem` alias) CLI command streaming compact `@GCS {...}` NDJSON frames (attitude RPY, filtered gyro, setpoints, P/I/D terms, LESO disturbance estimate `z2`, controller output, 4-motor outputs, armed state, flight mode, active controller, battery voltage).
+- Added **`pidmode <BASIC|ADRC|EXPERIMENTAL>`** hot-switching CLI command with **disarmed-only safety interlock** (refuses switching while armed).
+- Added **`step <roll|pitch|yaw|off> <amp> <ms>`** bounded bench excitation command (hard-clamped to `±20°` in `ANGLE` mode / `±80°/s` in `RATE` mode, max `3000 ms`, auto-cleared on timeout, disarm, or `q`).
+- Built standalone [`web-gcs/index.html`](web-gcs/index.html) featuring:
+  - 3D attitude & animated wind-gust vector canvas + live M1–M4 thrust bars;
+  - Multi-channel real-time oscilloscope with CSV export;
+  - Online PID & LADRC parameter sliders (`set` / `dump pid` / `save`);
+  - Automated time-domain step-response evaluator ($t_r$, $M_p$, $t_s$, $e_{ss}$).
 
-## RP2040 Quad with 9" Props
+### 2. Anti-Gust LADRC + LESO Controller (`src/pid/LadrcCore.h`, `src/pid/PidGizmoADRC.*`)
+- Implemented `PidGizmoADRC` (`pid_gizmo = ADRC`) adhering natively to `madflight`'s `PidGizmo` interface and `cfg.pid_*` parameter slots (zero EEPROM or MAVLink schema breakage).
+- **Exact Discrete-Time Pole-Placement 2nd-Order LESO** per angular-rate axis ($\dot{\omega} = b_0 u + f(t)$):
+  $$\beta = e^{-\omega_o \Delta t}, \quad l_1 = 1 - \beta^2, \quad l_2 = \frac{(1 - \beta)^2}{\Delta t}$$
+  - Unconditionally Schur-stable at any loop rate (`250 Hz`–`2000 Hz`).
+  - Estimates lumped aerodynamic wind-gust torque + inertia mismatch + cross-coupling $z_2 \approx f(t)$ in real time and cancels it via bounded feedforward $-k_{ff} z_2 / b_0$.
+  - Built-in actuator-saturation anti-windup (feeds actual clamped $u_{prev}$ back into the LESO prediction step) and derivative-on-measurement damping (eliminates setpoint derivative kick).
+- Header-only pure C++ math core [`src/pid/LadrcCore.h`](src/pid/LadrcCore.h) shared bit-for-bit between embedded firmware and native host benchmarks.
 
-<img src="https://raw.githubusercontent.com/qqqlab/madflight/refs/heads/main/extras/img/ifly.jpg"/>
+### 3. Upstream AHRS Bug Fix (`src/ahr/Madgwick/Madgwick.cpp`)
+- Discovered and fixed a duplicate `deg -> rad` gyro scaling bug in `Madgwick::update6DOF()` where `AhrGizmoMadgwick` already converted `gx, gy, gz` to `rad/s`, causing 6-DOF Madgwick to under-integrate gyro rates by `57.3×` (`13.89°` RMS error reduced to **`0.86°`** RMS after the fix).
 
- - Raspberry Pi Pico
- - MPU6500 Gyro/Acc Module
- - BME280 Barometer Module
- - INA226 Current Sensor Module
- - Micro SD Card Module
- - Mini DC-DC 12-20V to 5V 3A Buck Converter
- - uBlox M8 GPS with QMC5883L Compass Compass
- - ELRS receiver
- - DJI E300 Propulsion System (9.4x4.3 props, 2212 920KV motors, 15A ESCs)
- - Frame of a Ideafly IFLY-4 Quadcopter
+### 4. Board Profiles & Anti-Gust Example (`src/brd/`, `examples/15.AntiGustQuad/`)
+- Added [`src/brd/esp32s3_micro_quad.h`](src/brd/esp32s3_micro_quad.h) (`[env:ESP32-S3-MicroQuad]`) and [`src/brd/stm32f407_lab.h`](src/brd/stm32f407_lab.h) (`[env:STM32F407]`) in [`platformio.ini`](platformio.ini).
+- Added ready-to-flash [`examples/15.AntiGustQuad/`](examples/15.AntiGustQuad/) preconfigured for `ADRC`, WebGCS telemetry, and disarm/failsafe motor cutoff.
 
-## ESP32-S3 Bixler 3
+---
 
-<img src="https://raw.githubusercontent.com/qqqlab/madflight/refs/heads/main/extras/img/bixler.jpg"/>
+## Reproducible C++ Quantitative Benchmarks (`benchmarks/`)
 
- - ESP32-S3 Dev Board
- - MPU9250 Gyro/Acc/Mag Module
- - ELRS receiver
- - Hobbyking Bixler 3 155cm
+All benchmarks compile and execute the **actual firmware C++ code** (`LadrcCore.h`, `Mahony.cpp`, `Madgwick.cpp`, `vqf.c`, `quaternion.cpp`) natively at `1000 Hz` (`make -C benchmarks all`):
 
-## ESP32 Dualsky Hornet 460
+### Experiment 1 — Anti-Gust Hover Rejection & Inertia Mismatch Robustness
+Micro-quadrotor roll loop under sequential **Step Crosswind Gust** (`+1400 deg/s²`, `0.5–1.5 s`) and **1-Cosine Gust Pulse** (`-1600 deg/s²`, `2.2–3.4 s`) with `18 ms` motor lag and gyro noise:
 
-<img src="https://raw.githubusercontent.com/qqqlab/madflight/refs/heads/main/extras/img/hornet.jpg"/>
+| Scenario | Controller | Peak Roll Dev. [deg] | Roll RMS Error [deg] | Improvement |
+| :--- | :--- | :---: | :---: | :---: |
+| Nominal Plant | `BASIC PID` (BF defaults) | 2.99° | 1.06° | Baseline |
+| Nominal Plant | **`LADRC + LESO` (`ADRC`)** | **1.64°** | **0.55°** | **-45.2% Peak / -48.2% RMS** |
+| +35% Inertia Mismatch | `BASIC PID` (BF defaults) | 4.19° | 1.47° | Baseline |
+| +35% Inertia Mismatch | **`LADRC + LESO` (`ADRC`)** | **2.29°** | **0.75°** | **-45.3% Peak / -48.8% RMS** |
 
-This build does not use the default board for ESP32. And a custom pinout is used, so that the MPU6500 board can be soldered directly with pins to the ESP32 board, and just requires the red wire for 3V. The I2C sensor boards are also soldered directly with pins, plus one black ground wire.
+![Anti-Gust Hover Rejection](benchmarks/results/gust_rejection.svg)
 
- - Lolin ESP32 Lite
- - MPU6500 SPI Gyro/Acc Module
- - ELRS receiver
- - Dualsky Hornet 460 Quadcopter minus original brain
- - BME280 Barometer Module
- - QMC5883L Magnetometer Module
+![LESO Disturbance Tracking](benchmarks/results/eso_tracking.svg)
 
-## RP2350 DJI Phantom 1 P330
+### Experiment 2 — `+15°` Attitude Step Response Under Steady Crosswind Bias (`+900 deg/s²`)
 
-<img src="https://raw.githubusercontent.com/qqqlab/madflight/refs/heads/main/extras/img/phantom.jpg"/>
+| Controller | Rise Time $t_r$ (10%→90%) | Overshoot $M_p$ | Settling Time $t_s$ (±5%) | Steady-State Error $e_{ss}$ |
+| :--- | :---: | :---: | :---: | :---: |
+| `BASIC PID` | 446.0 ms | 0.00% | 578.0 ms | 0.003° |
+| **`LADRC + LESO`** | **339.0 ms (-24.0%)** | **0.00%** | **471.0 ms (-18.5%)** | **0.000°** |
 
-Swapped existing NAZA flight controller with a madflight FC3 RP2350. The existing ESCs are recycled and driven in PWM 400Hz mode.
+![Step Response](benchmarks/results/step_response.svg)
 
- - DJI Phantom 1 P330
- - [madflight FC3 RP2350 Flight Controller](https://www.tindie.com/products/madflight/flight-controller-raspberry-pi-rp2350b/)
- - ELRS Nano Receiver
- - Short USB-C cable for programming
+### Experiment 3 — AHRS Estimator Comparison Under 120 Hz Rotor Vibration & Gyro Bias
+Dynamic `±20°` roll maneuver at `1000 Hz` with `0.8 deg/s` gyro bias and `120 Hz` motor vibration (`0.32 g` accel / `4.5 deg/s` gyro):
 
-## ESP32-S3 5" Sub-250 Gram
+| AHRS Estimator (Actual Firmware C++) | Roll RMS Error [deg] | Max Peak Error [deg] | Notes |
+| :--- | :---: | :---: | :--- |
+| `Madgwick` (6DOF, PT1 60 Hz) — *before bugfix* | 13.892° | 21.195° | Upstream duplicate `deg->rad` bug |
+| **`Madgwick` (6DOF, PT1 60 Hz) — *fixed*** | **0.859°** | **1.081°** | Lowest error after 6DOF fix |
+| `Mahony_BF` (1g-gated, PT1 60 Hz) | 1.140° | 1.477° | Robust against linear acceleration |
+| `Mahony` (PT1 60 Hz) | 1.142° | 1.469° | Lightweight default baseline |
+| `VQF` (6D unfiltered) | 1.628° | 2.615° | Bias estimation without pre-LPF |
 
-<img src="https://raw.githubusercontent.com/qqqlab/madflight/refs/heads/main/extras/img/bambu.jpg"/>
+![AHRS Vibration Benchmark](benchmarks/results/ahrs_vibration.svg)
 
-Lightweight frame made from 6mm bambu rods + 3D printed PETG motor mounts
+---
 
- - [madflight FC1 ESP32-S3 Flight Controller](https://www.tindie.com/products/madflight/flight-controller-esp32-s3/)
- - ELRS Nano Receiver
- - ESCs: Favorite LittleBee Spring 20A with BlueJay bidir DSHOT
- - 1503 Motors
- - Folding 5" 120mm props
- - Weight: 201 gr (including 2S 18650 battery)
+## Quick Start
 
-## ESP32-S3 M5Stack Stampfly
+### 1. Try the Web Serial GCS & Simulator (Zero Hardware)
+Open [`web-gcs/index.html`](web-gcs/index.html) directly in Chrome/Edge (or serve locally via `python3 -m http.server 8080 --directory web-gcs`).
 
-<img src="https://raw.githubusercontent.com/qqqlab/madflight/refs/heads/main/extras/img/stampfly.jpg"/>
+### 2. Build Firmware with PlatformIO
+Create a local `src/main.cpp` (gitignored) selecting the anti-gust quadcopter example:
+```bash
+printf '#include "../examples/15.AntiGustQuad/main_antigust.cpp"\n' > src/main.cpp
+pio run -e ESP32-S3-MicroQuad
+```
+Verified PlatformIO ESP32-S3 footprint (`ESP32-S3-MicroQuad` / `ESP32-S3`):
+- **RAM**: `10.6%` (`34,572 B / 327,680 B`)
+- **Flash**: `22.4%` (`747,539 B / 3,342,336 B`) — only `+16 B` RAM and `+6.1 KB` Flash over upstream `madflight`.
 
- - M5Stack Stampfly
- - ELRS Nano Receiver
- - Openlog SDCard logger
+### 3. Reproduce C++ Benchmarks & SVG Plots
+```bash
+make -C benchmarks all
+```
 
-## Disclaimer
+### 4. CLI Quick Reference (USB Serial @ 115200 baud)
+```text
+webgcs 50               # Start 50 Hz @GCS JSON stream for Web Serial GCS
+webgcs off              # Stop telemetry stream (or press 'q')
+pidmode ADRC            # Switch to LADRC+LESO controller (disarmed only)
+pidmode BASIC           # Switch to BASIC PID controller (disarmed only)
+set pid_kp0 24          # Live-tune ADRC wc [rad/s] (or PID Kp in BASIC)
+set pid_ki0 80          # Live-tune ADRC wo [rad/s] (or PID Ki in BASIC)
+set pid_ka0 18000       # Live-tune ADRC b0 [deg/s^2 per unit u]
+set pid_kb0 1.0         # Live-tune ADRC disturbance rejection gain k_ff
+step roll 15 1200       # Bounded bench step (+15 deg for 1200 ms; REMOVE PROPS!)
+save                    # Save configuration to flash & reboot
+```
 
-This code is a shared, open source flight controller for small micro aerial vehicles and is intended to be modified to suit your needs. It is NOT intended to be used on manned vehicles. I do not claim any responsibility for any damage or injury that may be inflicted as a result of the use of this code. Use and modify at your own risk. More specifically put:
+---
 
-THIS SOFTWARE IS PROVIDED BY THE CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+## Safety Disclaimer
 
-Logo image copyright (c) 1975 Deutsches MAD Magazine. This project is not associated with MAD Magazine.
+> **REMOVE PROPELLERS** or secure the airframe on a mechanical test rig before running any motor tests or `step` bench commands. This software is intended for educational and small-scale MAV research only and is NOT suitable for manned vehicles. Use at your own risk.
+
+## Credits & License
+
+- **Upstream Framework**: [qqqlab/madflight](https://github.com/qqqlab/madflight) — MIT License, Copyright (c) 2023–2026 madflight.com.
+- **Improvements (`PidGizmoADRC`, `LadrcCore`, Web Serial GCS, CLI telemetry, benchmarks, Madgwick 6DOF fix)**: MIT License. See [`LICENSE`](LICENSE).

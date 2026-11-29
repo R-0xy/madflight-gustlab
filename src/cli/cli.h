@@ -90,7 +90,7 @@ private:
   void processCmd();
 
 public:
-  void executeCmd(String cmd, String arg1 = "", String arg2 = "");
+  void executeCmd(String cmd, String arg1 = "", String arg2 = "", String arg3 = "");
 
 //========================================================================================================================//
 //                                          HELPERS                                                                       //
@@ -120,9 +120,13 @@ public:
 
 private:
   uint32_t cli_print_time = 0;
+  uint32_t webgcs_interval_us = 0;
+  uint32_t webgcs_last_ts = 0;
 
   void cli_print_all(bool val);
   void cli_print_loop();
+  void cli_webgcs_loop();
+  void cli_webgcs_print_frame();
 };
 
 extern Cli cli;
