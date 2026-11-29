@@ -2,8 +2,10 @@
 
 **Anti-Gust Embedded Flight Controller (LADRC + LESO) & Zero-Install Web Serial Tuning Studio**
 
-**Language:** **English** | [简体中文](README_CN.md)
+**Language:** **English** | [简体中文](README_CN.md)  
+**Live Pure-Software Demo (Zero Hardware):** [English Studio](https://r-0xy.github.io/madflight-gustlab/web-gcs/) | [简体中文调参台](https://r-0xy.github.io/madflight-gustlab/web-gcs/index_zh.html)
 
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Web_Simulator-5e6ad2.svg)](https://r-0xy.github.io/madflight-gustlab/web-gcs/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Targets](https://img.shields.io/badge/Targets-ESP32--S3%20%7C%20ESP32%20%7C%20STM32%20%7C%20RP2040-0ea5e9)](#quick-start)
 [![Controller](https://img.shields.io/badge/Control-PID%20%2B%20LADRC%2FLESO-10b981)](#2-anti-gust-ladrc--leso-controller-pidgizmoadrc)

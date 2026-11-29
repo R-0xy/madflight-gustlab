@@ -2,8 +2,10 @@
 
 **抗阵风嵌入式飞控（LADRC + 离散 LESO）与免安装 Web Serial 网页调参工作台**
 
-**Language:** [English](README.md) | **简体中文**
+**Language:** [English](README.md) | **简体中文**  
+**在线纯软预览（零硬件即开即玩）：** [简体中文调参台](https://r-0xy.github.io/madflight-gustlab/web-gcs/index_zh.html) | [English Studio](https://r-0xy.github.io/madflight-gustlab/web-gcs/)
 
+[![在线预览](https://img.shields.io/badge/在线预览-1000Hz_纯软仿真-5e6ad2.svg)](https://r-0xy.github.io/madflight-gustlab/web-gcs/index_zh.html)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Targets](https://img.shields.io/badge/Targets-ESP32--S3%20%7C%20ESP32%20%7C%20STM32%20%7C%20RP2040-0ea5e9)](#快速开始)
 [![Controller](https://img.shields.io/badge/Control-PID%20%2B%20LADRC%2FLESO-10b981)](#二抗阵风-ladrc--leso-控制器srcpid)
