@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-CN" translate="no">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="google" content="notranslate" />
+  <title>madflight-gustlab · Web Serial 网页地面站与抗风调参台</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script>window.DEFAULT_LANG = 'zh';</script>
+</head>
+<body class="notranslate" translate="no">
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round">
+        <line x1="5" y1="5" x2="19" y2="19" />
+        <line x1="19" y1="5" x2="5" y2="19" />
+        <circle cx="5" cy="5" r="2.6" stroke="#67e8f9" />
+        <circle cx="19" cy="5" r="2.6" stroke="#67e8f9" />
+        <circle cx="5" cy="19" r="2.6" stroke="#10b981" />
+        <circle cx="19" cy="19" r="2.6" stroke="#10b981" />
+        <circle cx="12" cy="12" r="2.2" fill="#22d3ee" stroke="none" />
+      </svg>
+    </div>
+    <div>
+      <div class="brand-title">
+        <h1>madflight-gustlab</h1>
+        <span class="ver">LADRC · 地面站</span>
+      </div>
+      <div class="brand-sub" data-i18n="brandSub">免安装串口遥测 · 在线 PID / LADRC-ESO 调参 · 阵风与阶跃响应测评</div>
+    </div>
+  </div>
+
+  <div class="topbar-right">
+    <div class="status-group">
+      <span id="connPill" class="chip sim"><span class="dot"></span><span id="connText">仿真 1000 Hz</span></span>
+      <span class="chip"><span class="dot" style="background:var(--violet)"></span><span id="ctlText">ADRC</span></span>
+      <span id="armPill" class="chip"><span class="dot"></span><span id="armText">已上锁</span></span>
+      <span id="hzPill" class="chip mono">50 Hz</span>
+    </div>
+
+    <div class="seg lang" id="langSeg" title="Switch Language / 切换语言">
+      <button data-lang="en">EN</button>
+      <button data-lang="zh" class="active">中文</button>
+    </div>
+
+    <select id="baudSel" title="串口波特率">
+      <option value="115200" selected>115200</option>
+      <option value="230400">230400</option>
+      <option value="921600">921600</option>
+    </select>
+    <button id="btnConnect" class="btn-primary" data-i18n="connect">连接串口</button>
+    <button id="btnSimToggle" class="btn-ghost active" data-i18n="simMode">仿真模式</button>
+    <button id="btnEstop" class="btn-danger" data-i18n="estop">急停 / 停止</button>
+  </div>
+</header>
+
+<main class="workspace">
+  <!-- LEFT COLUMN: 3D Avionics + Wind Gust Lab & Duel -->
+  <div class="col">
+    <section class="card">
+      <div class="card-hdr">
+        <div class="card-title" data-i18n="card3d">三维姿态与阵风矢量</div>
+        <span class="badge-subtle" id="fmBadge">模式: ANGL</span>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="cv3d" class="view3d"></canvas>
+      </div>
+      <div class="kpi-row">
+        <div class="kpi">
+          <div class="lbl" data-i18n="roll">横滚 Roll &phi;</div>
+          <div class="val" id="valRoll" style="color:var(--cyan)">+0.0&deg;</div>
+          <div class="sub" id="valGx">0.0 &deg;/s</div>
+        </div>
+        <div class="kpi">
+          <div class="lbl" data-i18n="pitch">俯仰 Pitch &theta;</div>
+          <div class="val" id="valPitch" style="color:var(--emerald)">+0.0&deg;</div>
+          <div class="sub" id="valGy">0.0 &deg;/s</div>
+        </div>
+        <div class="kpi">
+          <div class="lbl" data-i18n="yaw">偏航 Yaw &psi;</div>
+          <div class="val" id="valYaw" style="color:var(--amber)">+0.0&deg;</div>
+          <div class="sub" id="valGz">0.0 &deg;/s</div>
+        </div>
+      </div>
+      <div class="motor-grid">
+        <div class="mbar"><div class="top"><span data-i18n="m1">M1 右后</span><span id="m0v">0%</span></div><div class="track"><div id="m0b" class="fill"></div></div></div>
+        <div class="mbar"><div class="top"><span data-i18n="m2">M2 右前</span><span id="m1v">0%</span></div><div class="track"><div id="m1b" class="fill"></div></div></div>
+        <div class="mbar"><div class="top"><span data-i18n="m3">M3 左后</span><span id="m2v">0%</span></div><div class="track"><div id="m2b" class="fill"></div></div></div>
+        <div class="mbar"><div class="top"><span data-i18n="m4">M4 左前</span><span id="m3v">0%</span></div><div class="track"><div id="m3b" class="fill"></div></div></div>
+      </div>
+    </section>
+
+    <section class="card accent-amber" style="flex:1">
+      <div class="card-hdr">
+        <div class="card-title" data-i18n="cardGust">阵风注入与控制器对决</div>
+        <span class="badge-subtle" id="gustReadout">0 °/s²</span>
+      </div>
+      <div class="btn-row">
+        <select id="gustType" style="flex:1">
+          <option value="none" data-i18n="gustNone">静风环境 (0 °/s²)</option>
+          <option value="step" data-i18n="gustStep">阶跃侧风阵风</option>
+          <option value="onecos" selected data-i18n="gustOnecos">1-余弦阵风脉冲</option>
+          <option value="dryden" data-i18n="gustDryden">Dryden 连续湍流</option>
+        </select>
+        <button id="btnInjectGust" class="btn-warn" data-i18n="injectGust">注入阵风</button>
+      </div>
+      <div class="param-list">
+        <div class="param-row">
+          <label data-i18n="gustTorque">阵风力矩</label>
+          <input id="gustAmp" type="range" min="100" max="2400" step="50" value="1200" />
+          <input id="gustAmpNum" type="number" min="100" max="2400" step="50" value="1200" />
+        </div>
+        <div class="param-row">
+          <label data-i18n="setAngle">目标倾角</label>
+          <input id="simStick" type="range" min="-25" max="25" step="1" value="0" />
+          <input id="simStickNum" type="number" min="-25" max="25" step="1" value="0" />
+        </div>
+      </div>
+      <div class="btn-row">
+        <button id="btnZeroStick" class="btn-ghost" data-i18n="btnLevel">回中 0°</button>
+        <button id="btnResetSim" class="btn-ghost" data-i18n="btnReset">复位模型</button>
+        <button id="btnDuel" class="btn-accent" style="flex:1" data-i18n="btnDuel">PID / ADRC 阵风对决</button>
+      </div>
+      <div class="duel-wrap" style="flex:1; display:flex; flex-direction:column; justify-content:center;">
+        <div id="duelPrompt" style="font-size:11px; color:var(--muted); text-align:center; padding:6px 4px;" data-i18n="duelPrompt">
+          点击「PID / ADRC 阵风对决」在完全相同的阵风工况下量化对比抗扰能力。
+        </div>
+        <table id="duelTable" class="duel-table" style="display:none">
+          <thead>
+            <tr><th data-i18n="duelMetric">横滚评估指标</th><th>BASIC PID</th><th>LADRC+ESO</th></tr>
+          </thead>
+          <tbody id="duelBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- CENTER COLUMN: Multi-Channel Oscilloscope + CLI Console -->
+  <div class="col">
+    <section class="card" style="flex:1">
+      <div class="card-hdr">
+        <div class="card-title" data-i18n="cardScope">实时多通道示波器</div>
+        <div class="btn-row">
+          <div class="seg" id="axisSeg">
+            <button data-axis="0" class="active" data-i18n="axRoll">横滚</button>
+            <button data-axis="1" data-i18n="axPitch">俯仰</button>
+            <button data-axis="2" data-i18n="axYaw">偏航</button>
+          </div>
+          <button id="btnPause" class="btn-ghost" data-i18n="pause">暂停</button>
+          <button id="btnClearPlot" class="btn-ghost" data-i18n="clear">清屏</button>
+          <button id="btnExportCsv" class="btn-ghost" data-i18n="exportCsv">导出 CSV</button>
+        </div>
+      </div>
+
+      <div class="pill-bar">
+        <div class="ch-pills">
+          <span class="ch-pill on" data-ch="sp"><span class="sw" style="background:#e2e8f0"></span><span data-i18n="chSp">设定值</span></span>
+          <span class="ch-pill on" data-ch="act"><span class="sw" style="background:#22d3ee"></span><span data-i18n="chAct">实测角速率</span></span>
+          <span class="ch-pill on" data-ch="ang"><span class="sw" style="background:#10b981"></span><span data-i18n="chAng">姿态角 ×5</span></span>
+          <span class="ch-pill on" data-ch="p"><span class="sw" style="background:#fbbf24"></span><span data-i18n="chP">比例 P</span></span>
+          <span class="ch-pill on" data-ch="i"><span class="sw" style="background:#a78bfa"></span><span data-i18n="chI">积分 / ESO前馈</span></span>
+          <span class="ch-pill" data-ch="d"><span class="sw" style="background:#fb7185"></span><span data-i18n="chD">微分 D</span></span>
+          <span class="ch-pill on" data-ch="z2"><span class="sw" style="background:#f59e0b"></span><span data-i18n="chZ2">扰动观测 z₂</span></span>
+        </div>
+        <span class="badge-subtle" id="scopeScale">量程: ±120</span>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="cvScope" class="scope"></canvas>
+      </div>
+
+      <div class="kpi-row cols-5">
+        <div class="kpi compact"><div class="lbl" data-i18n="kpiSp">设定值</div><div class="val" id="mSp">0.0</div></div>
+        <div class="kpi compact"><div class="lbl" data-i18n="kpiAct">实测速率</div><div class="val" id="mAct" style="color:var(--cyan)">0.0</div></div>
+        <div class="kpi compact"><div class="lbl" data-i18n="kpiP">比例项 P</div><div class="val" id="mP" style="color:#fbbf24">0.000</div></div>
+        <div class="kpi compact"><div class="lbl" data-i18n="kpiI">I / ESO</div><div class="val" id="mI" style="color:var(--violet)">0.000</div></div>
+        <div class="kpi compact"><div class="lbl" data-i18n="kpiZ2">ESO z₂</div><div class="val" id="mZ2" style="color:var(--amber)">0.0</div></div>
+      </div>
+    </section>
+
+    <section class="card accent-violet">
+      <div class="card-hdr">
+        <div class="card-title" data-i18n="cardCli">串口 CLI 终端</div>
+        <div class="btn-row">
+          <button class="btn-ghost" onclick="sendQuick('help')">help</button>
+          <button class="btn-ghost" onclick="sendQuick('dump pid')">dump pid</button>
+          <button class="btn-ghost" onclick="sendQuick('pimu')">pimu</button>
+          <button class="btn-ghost" onclick="sendQuick('calimu')">calimu</button>
+          <button class="btn-ghost" onclick="clearTerm()" data-i18n="clear">清屏</button>
+        </div>
+      </div>
+      <div id="termLog" class="term"></div>
+      <div class="term-input">
+        <input id="termCmd" type="text" data-i18n-placeholder="cliPlaceholder" placeholder="输入 madflight CLI 指令..." />
+        <button id="btnSendCmd" class="btn-primary" data-i18n="send">发送</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- RIGHT COLUMN: Live Controller Tuner + Step-Response Evaluator -->
+  <div class="col col-right">
+    <section class="card accent-emerald">
+      <div class="card-hdr">
+        <div class="card-title" data-i18n="cardTuner">在线控制器调参</div>
+        <div class="seg" id="ctlSeg">
+          <button data-ctl="BASIC">BASIC PID</button>
+          <button data-ctl="ADRC" class="active">ADRC (ESO)</button>
+        </div>
+      </div>
+
+      <div id="panelBasic" class="param-list" style="display:none;">
+        <div class="param-row"><label><span data-i18n="lblRollP">横滚 P</span> <span class="code">kp0</span></label><input data-p="pid_kp0" type="range" min="5" max="120" step="1" value="45" /><input data-pn="pid_kp0" type="number" value="45" /></div>
+        <div class="param-row"><label><span data-i18n="lblRollI">横滚 I</span> <span class="code">ki0</span></label><input data-p="pid_ki0" type="range" min="0" max="200" step="2" value="80" /><input data-pn="pid_ki0" type="number" value="80" /></div>
+        <div class="param-row"><label><span data-i18n="lblRollD">横滚 D</span> <span class="code">kd0</span></label><input data-p="pid_kd0" type="range" min="0" max="80" step="1" value="30" /><input data-pn="pid_kd0" type="number" value="30" /></div>
+        <div class="param-row"><label><span data-i18n="lblAngMult">外环增益</span> <span class="code">mult</span></label><input data-p="pid_angl_mult" type="range" min="1" max="12" step="0.5" value="5" /><input data-pn="pid_angl_mult" type="number" step="0.5" value="5" /></div>
+        <div class="param-row"><label><span data-i18n="lblILim">积分限幅</span> <span class="code">%</span></label><input data-p="pid_i_limit" type="range" min="5" max="50" step="1" value="15" /><input data-pn="pid_i_limit" type="number" value="15" /></div>
+        <div class="param-row"><label><span data-i18n="lblDLpf">微分滤波</span> <span class="code">Hz</span></label><input data-p="pid_filt0_freq" type="range" min="10" max="120" step="5" value="30" /><input data-pn="pid_filt0_freq" type="number" value="30" /></div>
+      </div>
+
+      <div id="panelAdrc" class="param-list">
+        <div class="param-row"><label><span data-i18n="lblWc">ωc 带宽</span> <span class="code">kp0</span></label><input data-p="adrc_wc" type="range" min="6" max="45" step="1" value="22" /><input data-pn="adrc_wc" type="number" value="22" /></div>
+        <div class="param-row"><label><span data-i18n="lblWo">ωo 观测</span> <span class="code">ki0</span></label><input data-p="adrc_wo" type="range" min="20" max="140" step="2" value="75" /><input data-pn="adrc_wo" type="number" value="75" /></div>
+        <div class="param-row"><label><span data-i18n="lblB0">b₀ 增益</span> <span class="code">ka0</span></label><input data-p="adrc_b0" type="range" min="4000" max="40000" step="500" value="18000" /><input data-pn="adrc_b0" type="number" step="500" value="18000" /></div>
+        <div class="param-row"><label><span data-i18n="lblKff">kff 前馈</span> <span class="code">kb0</span></label><input data-p="adrc_kff" type="range" min="0" max="1.2" step="0.05" value="1.0" /><input data-pn="adrc_kff" type="number" step="0.05" value="1.0" /></div>
+        <div class="param-row"><label><span data-i18n="lblKdDamp">阻尼项</span> <span class="code">kd0</span></label><input data-p="adrc_kd" type="range" min="0" max="40" step="1" value="8" /><input data-pn="adrc_kd" type="number" value="8" /></div>
+        <div class="param-row"><label><span data-i18n="lblEsoLim">扰动限幅</span> <span class="code">%</span></label><input data-p="adrc_ilim" type="range" min="10" max="60" step="1" value="35" /><input data-pn="adrc_ilim" type="number" value="35" /></div>
+      </div>
+
+      <div class="btn-row">
+        <button id="btnApplyParams" class="btn-primary" style="flex:1" data-i18n="applyLive">实时下发</button>
+        <button id="btnReadParams" class="btn-ghost" data-i18n="readFc">读取飞控</button>
+        <button id="btnSaveFlash" class="btn-warn" data-i18n="saveFlash">写入 Flash</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn-ghost" style="flex:1" onclick="applyPreset('pid_default')" data-i18n="presetPid">默认 PID</button>
+        <button class="btn-ghost" style="flex:1" onclick="applyPreset('adrc_nom')" data-i18n="presetAdrc">ADRC 标称</button>
+        <button class="btn-ghost" style="flex:1" onclick="applyPreset('adrc_gust')" data-i18n="presetGust">强抗风预设</button>
+      </div>
+    </section>
+
+    <section class="card accent-emerald" style="flex:1">
+      <div class="card-hdr">
+        <div class="card-title" data-i18n="cardStep">阶跃响应自动测评</div>
+        <span class="badge-subtle" id="stepStatus" data-i18n="idle">空闲</span>
+      </div>
+      <div class="param-list">
+        <div class="param-row">
+          <label data-i18n="stepAmp">阶跃幅值 (°)</label>
+          <input id="stepAmp" type="range" min="5" max="20" step="1" value="15" />
+          <input id="stepAmpNum" type="number" min="5" max="20" step="1" value="15" />
+        </div>
+        <div class="param-row">
+          <label data-i18n="stepDur">持续时长 (ms)</label>
+          <input id="stepDur" type="range" min="400" max="2000" step="100" value="1200" />
+          <input id="stepDurNum" type="number" min="400" max="2000" step="100" value="1200" />
+        </div>
+      </div>
+      <div class="btn-row">
+        <button id="btnRunStep" class="btn-accent" style="flex:1" data-i18n="runStep">触发阶跃测评</button>
+        <button id="btnStopStep" class="btn-ghost" data-i18n="cancel">取消</button>
+      </div>
+      <div class="kpi-row cols-2">
+        <div class="kpi compact"><div class="lbl" data-i18n="stTr">上升时间 tr</div><div class="val" id="stTr">--</div><div class="sub">10% &rarr; 90%</div></div>
+        <div class="kpi compact"><div class="lbl" data-i18n="stMp">超调量 Mp</div><div class="val" id="stMp">--</div><div class="sub">峰值 %</div></div>
+        <div class="kpi compact"><div class="lbl" data-i18n="stTs">调节时间 ts</div><div class="val" id="stTs">--</div><div class="sub">&plusmn;5% 误差带</div></div>
+        <div class="kpi compact"><div class="lbl" data-i18n="stEss">稳态误差 ess</div><div class="val" id="stEss">--</div><div class="sub">末段均值</div></div>
+      </div>
+      <div class="safety-note" data-i18n-html="safetyHtml"></div>
+    </section>
+  </div>
+</main>
+
+<footer class="footer">
+  <div data-i18n="footerLeft">madflight-gustlab · MIT 开源协议 · 基于 madflight · 支持 Chrome / Edge 桌面端 Web Serial API</div>
+  <div id="footerStats" class="mono">Frames: 0 · Buffer: 0</div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

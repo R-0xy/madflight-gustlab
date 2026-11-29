@@ -2,21 +2,27 @@
 
 **Anti-Gust Embedded Flight Controller (LADRC + LESO) & Zero-Install Web Serial Tuning Studio**
 
+**Language:** **English** | [简体中文](README_CN.md)
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Targets](https://img.shields.io/badge/Targets-ESP32--S3%20%7C%20ESP32%20%7C%20STM32%20%7C%20RP2040-0ea5e9)](#supported-hardware--board-profiles)
+[![Targets](https://img.shields.io/badge/Targets-ESP32--S3%20%7C%20ESP32%20%7C%20STM32%20%7C%20RP2040-0ea5e9)](#quick-start)
 [![Controller](https://img.shields.io/badge/Control-PID%20%2B%20LADRC%2FLESO-10b981)](#2-anti-gust-ladrc--leso-controller-pidgizmoadrc)
-[![Web GCS](https://img.shields.io/badge/GCS-Web%20Serial%20API-f59e0b)](#1-zero-install-web-serial-gcs--tuning-studio-web-gcs)
+[![Web GCS](https://img.shields.io/badge/GCS-Web%20Serial%20EN%2F中文-f59e0b)](#1-zero-install-web-serial-gcs--tuning-studio-web-gcs)
 
 > Built upon the open-source [qqqlab/madflight](https://github.com/qqqlab/madflight) flight controller framework (MIT License).
-> 基于开源嵌入式飞控框架 [qqqlab/madflight](https://github.com/qqqlab/madflight) 复刻与深度改进，重点补齐**免安装 Web Serial 图形化调参地面站**、**离散时间扩张状态观测器抗阵风控制器（LADRC/LESO）**、**板级适配**与**可复现 C++ 量化对比基准**。
+> See [README_CN.md](README_CN.md) for the full Chinese documentation.
 
 ---
 
-## Preview — Zero-Install Web Serial GCS & Anti-Gust Studio
+## Preview — Bilingual Web Serial GCS & Anti-Gust Studio (EN / 中文)
 
-![Web Serial GCS Preview](docs/web_gcs_preview.png)
+### English Edition ([`web-gcs/index.html`](web-gcs/index.html))
+![Web Serial GCS English Edition](docs/web_gcs_en.png)
 
-Open [`web-gcs/index.html`](web-gcs/index.html) directly in Chrome or Edge — **no drivers, Electron app, or Python backend required**:
+### Simplified Chinese Edition ([`web-gcs/index_zh.html`](web-gcs/index_zh.html))
+![Web Serial GCS Chinese Edition](docs/web_gcs_zh.png)
+
+Open [`web-gcs/index.html`](web-gcs/index.html) (English) or [`web-gcs/index_zh.html`](web-gcs/index_zh.html) (简体中文) directly in Chrome or Edge — **no drivers, Electron app, or Python backend required**, with instant top-bar `EN / 中文` switching:
 - **Hardware Live Mode**: Connects over USB via Web Serial API (`115200` / `230400` / `921600` baud), automatically streams `@GCS` NDJSON telemetry at `50 Hz` (`1–100 Hz`), reads/writes `pid_*` parameters live, and triggers safe bounded bench step-response tests.
 - **Built-in 1000 Hz Physics Simulator**: Runs immediately with zero hardware attached — switch live between `BASIC PID` and `ADRC (LESO)`, inject Step / 1-Cosine / Dryden wind gusts, and run an instant `PID vs ADRC Gust Duel`.
 
