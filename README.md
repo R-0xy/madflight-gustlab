@@ -1,4 +1,4 @@
-# madflight-gustlab
+# madflight-gustlab · 抗阵风开源飞控与 Web Serial 调参台
 
 **Anti-Gust Embedded Flight Controller (LADRC + LESO) & Zero-Install Web Serial Tuning Studio**
 
